@@ -1,58 +1,56 @@
 package com.brawldraft.assistant.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import com.brawldraft.assistant.data.model.PaletteStyle
+import com.brawldraft.assistant.data.model.SeedColor
+import com.brawldraft.assistant.data.model.ThemeMode
+import com.materialkolor.DynamicMaterialTheme
+import com.materialkolor.PaletteStyle as KolorPaletteStyle
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
+/**
+ * 把主题模式解析为「当前是否为暗色」，[ThemeMode.System] 跟随系统。
+ */
+fun ThemeMode.resolveIsDark(systemInDark: Boolean): Boolean = when (this) {
+    ThemeMode.System -> systemInDark
+    ThemeMode.Light -> false
+    ThemeMode.Dark, ThemeMode.PureBlack -> true
+}
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+/**
+ * 纯黑 AMOLED 模式：暗色 + 纯黑背景。
+ */
+val ThemeMode.isAmoled: Boolean
+    get() = this == ThemeMode.PureBlack
 
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
-)
-
+/**
+ * ChesStars 主题入口。
+ *
+ * 配色由 MaterialKolor 基于 HCT 色彩空间从 [seedColor] 推导，
+ * [paletteStyle] 决定色板风格，[themeMode] 决定明暗与是否启用纯黑。
+ */
 @Composable
 fun ChesStarsTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
-    content: @Composable () -> Unit
+    themeMode: ThemeMode = ThemeMode.System,
+    paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
+    seedColor: SeedColor = SeedColor.KleinBlue,
+    content: @Composable () -> Unit,
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
-    MaterialTheme(
-        colorScheme = colorScheme,
+    DynamicMaterialTheme(
+        seedColor = Color(seedColor.argb),
+        isDark = themeMode.resolveIsDark(isSystemInDarkTheme()),
+        isAmoled = themeMode.isAmoled,
+        style = paletteStyle.toKolorStyle(),
         typography = Typography,
-        content = content
+        animate = true,
+        content = content,
     )
+}
+
+internal fun PaletteStyle.toKolorStyle(): KolorPaletteStyle = when (this) {
+    PaletteStyle.TonalSpot -> KolorPaletteStyle.TonalSpot
+    PaletteStyle.Expressive -> KolorPaletteStyle.Expressive
+    PaletteStyle.Neutral -> KolorPaletteStyle.Neutral
+    PaletteStyle.Vibrant -> KolorPaletteStyle.Vibrant
 }

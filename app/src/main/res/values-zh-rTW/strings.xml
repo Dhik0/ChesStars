@@ -1,0 +1,366 @@
+<resources>
+    <string name="app_name">ChesStars</string>
+
+    <!-- 底部導覽 -->
+    <string name="nav_draft">主頁</string>
+    <string name="nav_history">戰績</string>
+    <string name="nav_settings">設定</string>
+    <string name="nav_about">關於</string>
+
+    <!-- 頁面 -->
+    <string name="draft_empty">還沒有草稿</string>
+    <string name="history_empty">暫無戰績</string>
+
+    <!-- 戰績 -->
+    <string name="history_total">總場次</string>
+    <string name="history_win_rate">勝率</string>
+    <string name="history_avg_score">平均評分</string>
+    <string name="history_clear">清空歷史</string>
+    <string name="history_clear_confirm_title">清空全部戰績？</string>
+    <string name="history_clear_confirm_message">此操作無法復原。</string>
+    <string name="history_delete_record">刪除記錄</string>
+    <string name="history_result_pending">未標記</string>
+    <string name="history_result_win">勝利</string>
+    <string name="history_result_loss">失敗</string>
+
+    <!-- 選人 -->
+    <string name="draft_loading">正在載入對局資料…</string>
+    <string name="draft_load_failed">對局資料載入失敗</string>
+    <string name="draft_map">地圖</string>
+    <string name="draft_pick_first">先手</string>
+    <string name="draft_pick_second">後手</string>
+    <string name="draft_filter_all">全部</string>
+    <string name="draft_search_hint">搜尋英雄</string>
+    <string name="draft_no_result">沒有符合的英雄</string>
+    <string name="draft_no_matchup">暫無對位資料</string>
+    <string name="draft_counter_tag">對位 %1$s</string>
+    <string name="draft_review_title">本局復盤</string>
+
+    <!-- 英雄職業 -->
+    <string name="class_tank">坦克</string>
+    <string name="class_damage">火力手</string>
+    <string name="class_marksman">狙擊手</string>
+    <string name="class_artillery">投彈手</string>
+    <string name="class_assassin">刺客</string>
+    <string name="class_control">控場</string>
+    <string name="class_support">輔助</string>
+
+    <!-- 復盤評級 -->
+    <string name="grade_brilliant">妙手</string>
+    <string name="grade_great">好棋</string>
+    <string name="grade_best">最佳</string>
+    <string name="grade_good">穩健</string>
+    <string name="grade_inaccuracy">欠準</string>
+    <string name="grade_mistake">失誤</string>
+    <string name="grade_blunder">敗招</string>
+
+    <!-- 關於 -->
+    <string name="about_version">版本 %1$s</string>
+    <string name="about_developer_name">Dhiko</string>
+    <string name="about_developer_handle">@Dhik0</string>
+    <string name="about_discord">Discord 社群</string>
+    <string name="about_qq_group">QQ 交流群</string>
+    <string name="about_open_failed">沒有可開啟該連結的應用</string>
+
+    <!-- 設定 -->
+    <string name="settings_theme">主題設定</string>
+    <string name="settings_sound">音效設定</string>
+    <string name="settings_language">語言</string>
+    <string name="settings_history_mode">戰績顯示模式</string>
+    <string name="settings_review_sfx">評級音效</string>
+    <string name="settings_sfx_volume">音效音量</string>
+    <string name="settings_haptics">觸感回饋</string>
+    <string name="settings_animations">過渡動畫</string>
+    <string name="settings_group_appearance">外觀與體驗</string>
+    <string name="settings_group_review">復盤與戰績</string>
+    <string name="settings_group_data">資料與備份</string>
+
+    <!-- 設定二級頁 -->
+    <string name="settings_general">通用與互動</string>
+    <string name="settings_review">復盤與戰績</string>
+    <string name="settings_data">資料與備份</string>
+
+    <!-- 音效預設 -->
+    <string name="sfx_none">靜音</string>
+    <string name="sfx_pro_2025">Pro 2025</string>
+    <string name="sfx_pro_2026">Pro 2026</string>
+    <string name="sfx_hypercharge">極限充能</string>
+    <string name="sfx_custom">自訂音訊</string>
+    <string name="sfx_import">匯入音訊</string>
+
+    <!-- 戰績顯示模式 -->
+    <string name="history_mode_precise">精確數值</string>
+    <string name="history_mode_approximate">大致數值</string>
+
+    <!-- 主題模式 -->
+    <string name="theme_mode_title">主題模式</string>
+    <string name="theme_mode_system">跟隨系統</string>
+    <string name="theme_mode_light">淺色</string>
+    <string name="theme_mode_dark">深色</string>
+    <string name="theme_mode_pure_black">純黑</string>
+
+    <!-- 色彩風格 -->
+    <string name="palette_style_title">色彩風格</string>
+    <string name="palette_tonal_spot">標準</string>
+    <string name="palette_expressive">表現力</string>
+    <string name="palette_neutral">中性</string>
+    <string name="palette_vibrant">鮮豔</string>
+
+    <!-- 種子色 -->
+    <string name="seed_color_title">種子色</string>
+    <string name="seed_klein_blue">克萊因藍</string>
+    <string name="seed_indigo">靛藍</string>
+    <string name="seed_coral">珊瑚粉</string>
+    <string name="seed_mint">薄荷綠</string>
+    <string name="seed_amber">琥珀橙</string>
+    <string name="seed_violet">紫羅蘭</string>
+    <string name="seed_teal">青碧</string>
+    <string name="seed_rose">玫瑰紅</string>
+
+    <!-- 語言 -->
+    <string name="language_system">跟隨系統</string>
+    <string name="language_zh_cn">簡體中文</string>
+    <string name="language_zh_tw">繁體中文</string>
+    <string name="language_en">English</string>
+
+    <!-- 操作 -->
+    <string name="action_back">返回</string>
+    <string name="action_retry">重試</string>
+    <string name="action_reset">重置</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_delete">刪除</string>
+
+    <!-- 選擇地圖 -->
+    <string name="picker_title">選擇地圖</string>
+    <string name="common_games">%1$d 場</string>
+
+    <!-- BP 面板 -->
+    <string name="draft_first_ally">藍先</string>
+    <string name="draft_first_enemy">紅先</string>
+    <string name="draft_first_ally_chip">藍先</string>
+    <string name="draft_first_enemy_chip">紅先</string>
+    <string name="draft_undo">撤回</string>
+    <string name="exit_hint">再滑一次退出應用</string>
+
+    <!-- 稀有度分區 -->
+    <string name="rarity_common">初始</string>
+    <string name="rarity_rare">初始 / 稀有</string>
+    <string name="rarity_super_rare">超稀有</string>
+    <string name="rarity_epic">史詩</string>
+    <string name="rarity_mythic">神話</string>
+    <string name="rarity_legendary">傳奇</string>
+    <string name="rarity_ultra_legendary">超凡</string>
+
+    <!-- 英雄池 -->
+    <string name="pool_head_ally">高優先推薦</string>
+    <string name="pool_head_enemy">敵方可能會選</string>
+    <string name="pool_banned">已Ban</string>
+    <string name="pool_empty_ban_title">空 Ban</string>
+    <string name="pool_empty_ban_desc">本槽位不 Ban 英雄，可重複使用</string>
+    <string name="pool_empty_ban_skip">跳過</string>
+    <string name="pool_no_candidates">沒有可用英雄</string>
+    <string name="pool_complete_title">本局 BP 已完成</string>
+    <string name="pool_complete_desc">點選任一槽位可清空重選，或點「重置」重開本局</string>
+
+    <!-- 對位彈窗 -->
+    <string name="matchup_map_score">本圖評分</string>
+    <string name="matchup_weak">劣勢</string>
+    <string name="matchup_strong">優勢</string>
+    <string name="matchup_weak_empty">沒有明顯被克制的對位</string>
+    <string name="matchup_strong_empty">沒有明顯佔優的對位</string>
+    <string name="matchup_no_records">該英雄在這張圖還沒有對位記錄</string>
+    <string name="matchup_all_even">差值都在 0 附近，基本是五五開</string>
+    <string name="matchup_mode_note">目前顯示的是模式級對位，該圖樣本不足。</string>
+    <string name="matchup_open_breakdown">查看算分明細</string>
+    <string name="matchup_no_map_data">本圖無資料</string>
+    <string name="matchup_row_meta">%1$s · %2$s 場</string>
+
+    <!-- 算分明細 -->
+    <string name="detail_win_rate_line">勝率 %1$s%% · 出場率 %2$s</string>
+    <string name="detail_no_sample">該圖暫無對局樣本</string>
+    <string name="detail_score_ban">Ban 分</string>
+    <string name="detail_score_dynamic">動態分</string>
+    <string name="detail_breakdown_base">地圖強度</string>
+    <string name="detail_breakdown_use">出場率</string>
+    <string name="detail_breakdown_counter">對位克制</string>
+    <string name="detail_breakdown_wr">本圖勝率</string>
+    <string name="detail_breakdown_comp">陣容結構</string>
+    <string name="detail_breakdown_first">先手優先級</string>
+    <string name="detail_order_adj">順位修正</string>
+    <string name="detail_reasons_title">加減分明細</string>
+    <string name="detail_vs_ally">對我方已選英雄</string>
+    <string name="detail_vs_enemy">對敵方已選英雄</string>
+    <string name="detail_no_matchup">無對位</string>
+    <string name="detail_expected">預期 %1$s%%</string>
+
+    <!-- 算分理由 -->
+    <string name="reason_ban_top_tier">該圖強度榜頂端（%1$s 分）</string>
+    <string name="reason_ban_high_tier">地圖強度較高（%1$s 分）</string>
+    <string name="reason_ban_use_max">出場率極高（該圖第 1 檔）</string>
+    <string name="reason_ban_use_high">出場率偏高（%1$s 分位）</string>
+    <string name="reason_ban_first_pickable">適合先手拿，放出來容易被對面搶走</string>
+    <string name="reason_ban_win_rate">平滑勝率 %1$s，樣本 %2$d 場</string>
+    <string name="reason_ban_threat">綜合威脅度極高，優先 Ban</string>
+    <string name="reason_ban_no_sample">該圖暫無對局樣本，分數按中性 50 計</string>
+    <string name="reason_pick_base">地圖強度 %1$s 分</string>
+    <string name="reason_pick_base_neutral">該圖暫無對局樣本，地圖強度按中性 50 計</string>
+    <string name="reason_pick_no_reveal">敵方尚未亮牌，對位修正暫不生效</string>
+    <string name="reason_pick_no_matchup">沒有可用對位記錄，克制項按中性處理</string>
+    <string name="reason_pick_counter_avg">對位均值 %1$spp（對陣 %2$d/%3$d 名已亮牌英雄）</string>
+    <string name="reason_pick_partial">部分對手沒有對位記錄，未計入克制均值</string>
+    <string name="reason_pick_synergy">同時克制 %1$d 名對手，對位權重上調 ×%2$s</string>
+    <string name="reason_pick_sample_none">本圖樣本僅 %1$d 場，勝率不參與計算</string>
+    <string name="reason_pick_sample_low">本圖樣本 %1$d 場偏少，勝率按 %2$d%% 折算</string>
+    <string name="reason_order_first_first">先手位拿萬金油，容錯高</string>
+    <string name="reason_order_first_last">先手位拿後手英雄，容易被針對</string>
+    <string name="reason_order_last_last">後手位拿後手英雄，順位加成吃滿</string>
+    <string name="reason_order_last_first">後手位選先手英雄，順位價值被浪費</string>
+    <string name="reason_enemy_mode">敵方錄入模式：按地圖強度加出場率排序</string>
+
+    <!-- 克制標籤 -->
+    <string name="tag_counter">克制 %1$s %2$s</string>
+    <string name="tag_fear">怕 %1$s %2$s</string>
+    <string name="tag_threat">克制我方 %1$s %2$s</string>
+    <string name="tag_threat_fear">怕我方 %1$s %2$s</string>
+
+    <!-- 顺位 -->
+    <string name="order_first">先手</string>
+    <string name="order_last">後手</string>
+
+    <!-- 段位（資料門檻標籤，如「傳奇 I+」） -->
+    <string name="tier_bronze">青銅</string>
+    <string name="tier_silver">白銀</string>
+    <string name="tier_gold">黃金</string>
+    <string name="tier_diamond">鑽石</string>
+    <string name="tier_mythic">神話</string>
+    <string name="tier_legendary">傳奇</string>
+    <string name="tier_masters">大師</string>
+    <string name="tier_pro">職業</string>
+    <string name="tier_at_least">%1$s+</string>
+
+    <!-- 評級與模式指標 -->
+    <string name="grade_book">譜著</string>
+    <string name="grade_miss">錯失良機</string>
+    <string name="objective_goals">進球</string>
+    <string name="objective_zone_seconds">佔領(秒)</string>
+    <string name="objective_stars">星星</string>
+    <string name="objective_safe_damage">金庫傷</string>
+    <string name="objective_gems">寶石</string>
+
+    <!-- 戰績錄入抽屜 -->
+    <string name="save_title">記錄本局</string>
+    <string name="save_edit_title">編輯對局</string>
+    <string name="save_score_title">勝負與比分</string>
+    <string name="save_score_hint">再點一次取消</string>
+    <string name="save_stats_title">雙方戰績</string>
+    <string name="save_team_ally">我方</string>
+    <string name="save_team_enemy">敵方</string>
+    <string name="save_enemy_hint">選填</string>
+    <string name="save_self">我</string>
+    <string name="save_star">最佳</string>
+    <string name="save_kills">擊殺</string>
+    <string name="save_deaths">死亡</string>
+    <string name="save_damage">傷害</string>
+    <string name="save_healing">治療量</string>
+    <string name="save_damage_taken">承受傷害</string>
+    <string name="save_unit_wan">萬</string>
+    <string name="save_quick">僅存陣容</string>
+    <string name="save_save_and_review">保存並復盤</string>
+    <string name="save_save_only">保存</string>
+    <string name="save_close">關閉</string>
+
+    <!-- 復盤浮層 -->
+    <string name="review_title">技術復盤</string>
+    <string name="review_cta">復盤</string>
+    <string name="review_team_avg">團隊均分</string>
+    <string name="review_ally_team">我方</string>
+    <string name="review_enemy_team">敵方</string>
+    <string name="review_score_label">表現分</string>
+    <string name="review_kd">K/D</string>
+    <string name="review_stat_kills">擊殺</string>
+    <string name="review_stat_deaths">死亡</string>
+    <string name="review_stat_damage">傷害</string>
+    <string name="review_healing">治療</string>
+    <string name="review_damage_taken">承傷</string>
+    <string name="review_dmg_share">傷害佔比</string>
+    <string name="review_kill_share">擊殺佔比</string>
+    <string name="review_no_data">未錄入</string>
+    <string name="review_no_data_hint">這一局沒填戰績，暫不評級；補上 K/D/傷害後即可復盤。</string>
+    <string name="review_enemy_empty">未錄入敵方資料</string>
+    <string name="review_edit">編輯戰績</string>
+    <string name="review_legend_title">評級說明</string>
+    <string name="review_legend_aria">查看評級說明</string>
+    <string name="review_sound_on">關閉音效</string>
+    <string name="review_sound_off">開啟音效</string>
+    <string name="review_pending_hint">先選擇比分再復盤</string>
+    <string name="review_brilliant_banner">%1$s · 妙手</string>
+
+    <!-- 戰績頁 -->
+    <string name="history_pending">%1$d 場待補錄</string>
+    <string name="history_pending_hint">%1$d 場待補錄，點卡片補上比分</string>
+    <string name="history_record">補錄戰績</string>
+    <string name="history_edit">編輯</string>
+    <string name="history_delete">刪除</string>
+    <string name="history_delete_title">刪除這條對局？</string>
+    <string name="history_delete_hint">刪除後無法恢復</string>
+    <string name="history_self_tag">我</string>
+    <string name="history_star_tag">最佳</string>
+    <string name="history_enemy_tag">敵</string>
+    <string name="history_stat_line">K %1$s · D %2$s · DMG %3$s</string>
+    <string name="history_bans">Ban</string>
+    <string name="draft_record_cta">記錄本局戰績</string>
+    <string name="draft_recorded_cta">已記錄 · 編輯戰績</string>
+    <string name="settings_reveal_interval">得分展示間隔</string>
+    <string name="history_stat_pending">待補錄</string>
+
+    <!-- 資料源與拉取 -->
+    <string name="settings_data_date">資料日期</string>
+    <string name="settings_total_battles">總場次</string>
+    <string name="settings_season_start">賽季起始</string>
+    <string name="settings_min_tier">最低段位</string>
+    <string name="settings_brawler_count">英雄數</string>
+    <string name="settings_map_count">地圖數</string>
+    <string name="settings_matchup_count">對位條數</string>
+    <string name="settings_unknown">未知</string>
+    <string name="settings_data_source">資料來源</string>
+    <string name="settings_pull_data">立即拉取最新資料</string>
+    <string name="source_builtin">內建資料</string>
+    <string name="source_cache">本機快取</string>
+    <string name="source_remote">遠端更新</string>
+    <string name="pull_latest">目前已是最新資料（%1$s）</string>
+    <string name="pull_updated">已更新至 %1$s</string>
+    <string name="pull_updated_no_persist">已更新至 %1$s（儲存空間不足，僅本次啟動內有效）</string>
+    <string name="pull_stale">鏡像回傳的是約 %1$d 小時前的快取副本，請稍後再試</string>
+    <string name="pull_failed_timeout">拉取失敗：連線逾時</string>
+    <string name="pull_failed_offline">拉取失敗：網路已中斷</string>
+    <string name="pull_failed_blocked">拉取失敗：資料源暫時拒絕存取</string>
+    <string name="pull_failed_unavailable">拉取失敗：資料源不可用</string>
+
+    <!-- 備份 -->
+    <string name="settings_backup_export">匯出備份</string>
+    <string name="settings_backup_import">匯入備份</string>
+    <string name="backup_exported">備份已匯出</string>
+    <string name="backup_failed">操作失敗，請檢查儲存空間後重試</string>
+    <string name="backup_import_title">匯入備份</string>
+    <string name="backup_import_summary">檔案裡有 %1$d 場對局</string>
+    <string name="backup_import_hint">合併只補上缺的對局，覆蓋會替換現有全部戰績</string>
+    <string name="backup_import_merge">合併</string>
+    <string name="backup_import_overwrite">覆蓋匯入</string>
+    <string name="backup_invalid_json">檔案不是合法的 JSON</string>
+    <string name="backup_invalid_schema">這不是 ChesStars 的備份檔案</string>
+    <string name="backup_invalid_version">備份來自更新版本的應用，請先升級</string>
+    <string name="backup_invalid_records">檔案裡沒有可辨識的對局記錄</string>
+    <string name="backup_imported">已還原 %1$d 場對局</string>
+    <string name="backup_merged">已合併，共 %1$d 場對局</string>
+
+    <!-- 更新 -->
+    <string name="settings_check_update">檢查更新</string>
+    <string name="update_title">發現新版本 v%1$s</string>
+    <string name="update_current">目前 v%1$s</string>
+    <string name="update_mirror">無法存取？嘗試備用下載</string>
+    <string name="update_ignore">忽略此版本</string>
+    <string name="update_download">前往 GitHub 下載</string>
+    <string name="update_later">稍後再說</string>
+    <string name="update_latest">已是最新版本（v%1$s）</string>
+    <string name="update_failed">檢查失敗，請檢查網路後重試</string>
+</resources>

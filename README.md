@@ -4,24 +4,26 @@
 
 # ChesStars
 
-**A lightweight, offline-first Brawl Stars Ranked Draft assistant powered by 3v3 regression and symmetric counter-matchup modeling.**
+**A lightweight, offline-first Brawl Stars Ranked Draft assistant powered by 3v3 regression and symmetric counter-matchup modeling — rebuilt as a native Android app in Kotlin and Jetpack Compose.**
 
-[![GitHub Release](https://img.shields.io/github/v/release/Dhik0/ChesStars?style=flat-square&color=2ea44f)](https://github.com/Dhik0/ChesStars/releases/latest)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%205.1%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/Dhik0/ChesStars/releases/latest)
-[![GitHub Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?style=flat-square&logo=github&label=downloads&color=2ea44f)](https://github.com/Dhik0/ChesStars/releases)
+[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
+[![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#tech-stack)
+[![Status](https://img.shields.io/badge/status-in%20development-orange?style=flat-square)](#project-status)
 
 </div>
 
-> ### 🌐 Web / PWA is live
-> ChesStars now runs in the browser on **iPhone, iPad, Android and PC** — no install, no account.
+> ### 🚧 Native rewrite in progress
+> This repository is the **native Android rewrite** of ChesStars — Kotlin + Jetpack Compose, no WebView and no bundled browser engine. The port is still under active development: screens are being rebuilt one by one and **no installable build has been published yet**.
 >
-> | 🌐 **Web / iOS / PC** | ⬇ **Android** |
-> | :---: | :---: |
-> | **[chesstars.pages.dev](https://chesstars.pages.dev)** | **[Download the latest APK](https://github.com/Dhik0/ChesStars/releases/latest)** |
-> | <sub>Open in any browser · add to home screen</sub> | <sub>GitHub Releases · Android 5.1+</sub> |
->
-> **iPhone / iPad:** open the link in Safari → **Share** → *Add to Home Screen*. **Desktop:** click the install icon in the Chrome / Edge address bar. Once added it launches full-screen and keeps working offline.
+> **Need something stable today? Use [ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** — open **[chesstars.pages.dev](https://chesstars.pages.dev)** in any browser, or download the [v2.1.0 APK](https://github.com/Dhik0/ChesStars/releases/latest). Same engine, same feature set, fully usable right now.
+
+## Project status
+
+| | |
+| :--- | :--- |
+| **Native Android** — this repository | 🚧 In development · source only, no releases |
+| **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ Stable · Web / PWA / iOS / Android / PC |
 
 ## Why ChesStars?
 
@@ -33,13 +35,13 @@ Most draft tools rank brawlers by popularity alone. ChesStars looks at **both** 
 
 ### Offline-First · Zero Tracking
 
-The whole draft engine runs on your device from a bundled dataset.
+The whole draft engine runs on your device from a bundled dataset — no network round trip per tap.
 
 - No account, no sign-in, no player tag, no Supercell login.
 - No analytics, no ads, no telemetry — your picks never leave the phone.
 - It is a standalone companion app and never touches your game client or account.
 
-The single optional network request is the in-app check for a newer release. Skip it and the app is completely offline.
+The single optional network request is the check for a newer meta dataset or a newer release. Skip it and the app is completely offline.
 
 ### Fast & Intuitive
 
@@ -50,6 +52,8 @@ One screen, one thumb. Tap a slot to fill it, long-press for details, undo when 
 Ships in **English**, **简体中文** and **繁體中文**, and follows your system language on first launch.
 
 ## Screenshots
+
+> Captured from the stable **ChesStars-Web v2.1.0** build. The native UI is being rebuilt from scratch and will not match these pixel for pixel.
 
 <table>
   <tr>
@@ -72,33 +76,77 @@ Ships in **English**, **简体中文** and **繁體中文**, and follows your sy
 
 > **Validated on a real World Finals draft.** The board on the left recreates the Grand Final draft — Safe Zone, blue side, sixth pick. Penny was on the engine's shortlist for that slot, and Penny was the sixth pick called on stage.
 
-## Download & Installation
+## Tech stack
 
-### Android
+Everything is Compose. There is not a single XML layout file in this repository, and that is deliberate.
 
-**[⬇ Download the latest APK](https://github.com/Dhik0/ChesStars/releases/latest)**
+| Layer | Choice |
+| :--- | :--- |
+| Language / UI | Kotlin 2.2 · Jetpack Compose · Material 3 (Expressive components) |
+| Theming | [MaterialKolor](https://github.com/jordond/materialkolor) — HCT-based dynamic color, tonal spot / expressive / neutral schemes, AMOLED black |
+| Navigation | `navigation-compose`, predictive back |
+| Persistence | DataStore Preferences for settings, on-disk JSON for match history |
+| Data | Bundled JSON dataset in `assets/` — brawlers, maps, modes, meta |
+| Build | AGP 9.5 · Gradle 9.6 (wrapper) · compileSdk 37 · minSdk 24 |
 
-1. Grab `ChesStars-vX.X.X.apk` from the Releases page.
-2. Open the file. Android will ask you to allow installs from this source — that prompt is normal for any app installed outside the Play Store.
-3. Install, open, and start drafting. No account needed.
+A few rules the codebase holds itself to:
 
-Requires Android 5.1 or newer. The app can check GitHub for newer versions, so you can update without hunting for the download page again.
+- Official `androidx.compose.material3` components only — no hand-rolled sliders, switches or fake bottom sheets.
+- Icons come from `material-icons-extended`; no bitmap stand-ins for functional icons.
+- No hard-coded colors in feature code — everything resolves through the generated Material 3 scheme.
+- Every user-visible string lives in `strings.xml`, mirrored across `values/`, `values-zh-rCN/` and `values-zh-rTW/`.
+- Edge-to-edge by default, with predictive back enabled.
 
-### Web / iOS / PC (PWA)
+## Build from source
 
-**Use it online: [chesstars.pages.dev](https://chesstars.pages.dev)** — nothing to download, no account needed.
+You need **JDK 17+** and the **Android SDK with API 37** installed. The Gradle wrapper fetches Gradle 9.6 for you.
 
-- **iPhone / iPad** — open the link in Safari, then **Share → Add to Home Screen**. It launches full-screen from the home screen like a native app.
-- **Android** — open it in Chrome and choose **Install app** / **Add to Home screen** from the menu. Prefer a native build? Use the APK above.
-- **Desktop** — Chrome and Edge show an install icon in the address bar; Safari and Firefox work as a normal tab.
+```bash
+git clone https://github.com/Dhik0/ChesStars.git
+cd ChesStars
+```
 
-The first visit stores what it needs, so bans, picks and recommendations keep working with no connection. When you are back online, Settings has a button to pull the latest data.
+```powershell
+# Windows
+.\gradlew.bat assembleDebug
+```
+
+```bash
+# macOS / Linux
+./gradlew assembleDebug
+```
+
+The debug APK lands in `app/build/outputs/apk/debug/`. Opening the project in Android Studio works the same way — it syncs the wrapper and the version catalog on first import.
+
+## Project layout
+
+```
+app/src/main/
+├── java/com/brawldraft/assistant/
+│   ├── data/
+│   │   ├── engine/      draft model, scoring, win-rate matrix, meta index
+│   │   ├── review/      post-match review engine and grading
+│   │   ├── meta/        remote dataset fetching, caching, date handling
+│   │   ├── history/     match record codec and repository
+│   │   ├── backup/      settings and history export / import
+│   │   └── sfx/         review sound effects
+│   └── ui/
+│       ├── screens/     draft, history, settings (general / sound / theme / data / review), about
+│       ├── components/  shared composables
+│       ├── navigation/  top-level destinations
+│       ├── image/       brawler avatars loaded from assets
+│       └── theme/       MaterialKolor scheme, typography, semantic + team colors
+├── assets/              brawlers, maps, modes, meta JSON
+└── res/                 strings (en / zh-rCN / zh-rTW), icons, raw sound effects
+```
 
 ## Community & Contributing
 
 - **Discord** — [Join the server](https://discord.gg/RXM7E5e4U) for draft feedback, bug reports and translation help.
 - **Issues** — [Open an issue](https://github.com/Dhik0/ChesStars/issues) for bugs and feature requests.
-- **Translations** — the UI ships as plain JSON locale files. Want your language in the app? Open an issue and claim it; adding one is a small, self-contained change.
+- **Translations** — every string is a plain `strings.xml` entry. Want your language in the app? Open an issue and claim it; adding one is a small, self-contained change.
+
+Contributors should read [`AGENTS.md`](AGENTS.md) before touching the code — it is the binding style and architecture contract for this repository.
 
 ## License
 

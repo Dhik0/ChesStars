@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 深色 / 纯黑模式下的冷启动窗口底色，纯黑以避免 AMOLED 上的闪白 -->
+    <color name="window_background">#000000</color>
+</resources>

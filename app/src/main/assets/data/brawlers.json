@@ -1,0 +1,1302 @@
+{
+  "schema_version": 1,
+  "count": 108,
+  "brawlers": [
+    {
+      "id": 16000000,
+      "key": "shelly",
+      "name": "SHELLY",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000000.png",
+      "names": {
+        "en": "SHELLY",
+        "zhCN": "雪莉",
+        "zhTW": "雪莉"
+      }
+    },
+    {
+      "id": 16000001,
+      "key": "colt",
+      "name": "COLT",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000001.png",
+      "names": {
+        "en": "COLT",
+        "zhCN": "柯尔特",
+        "zhTW": "柯爾特"
+      }
+    },
+    {
+      "id": 16000002,
+      "key": "bull",
+      "name": "BULL",
+      "class": "TANK",
+      "avatar": "brawlers/16000002.png",
+      "names": {
+        "en": "BULL",
+        "zhCN": "公牛",
+        "zhTW": "狂牛"
+      }
+    },
+    {
+      "id": 16000003,
+      "key": "brock",
+      "name": "BROCK",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000003.png",
+      "names": {
+        "en": "BROCK",
+        "zhCN": "布洛克",
+        "zhTW": "布洛克"
+      }
+    },
+    {
+      "id": 16000004,
+      "key": "rico",
+      "name": "RICO",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000004.png",
+      "names": {
+        "en": "RICO",
+        "zhCN": "瑞科",
+        "zhTW": "彈射"
+      }
+    },
+    {
+      "id": 16000005,
+      "key": "spike",
+      "name": "SPIKE",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000005.png",
+      "names": {
+        "en": "SPIKE",
+        "zhCN": "斯派克",
+        "zhTW": "史派克"
+      }
+    },
+    {
+      "id": 16000006,
+      "key": "barley",
+      "name": "BARLEY",
+      "class": "ARTILLERY",
+      "avatar": "brawlers/16000006.png",
+      "names": {
+        "en": "BARLEY",
+        "zhCN": "巴利",
+        "zhTW": "保力"
+      }
+    },
+    {
+      "id": 16000007,
+      "key": "jessie",
+      "name": "JESSIE",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000007.png",
+      "names": {
+        "en": "JESSIE",
+        "zhCN": "杰西",
+        "zhTW": "潔西"
+      }
+    },
+    {
+      "id": 16000008,
+      "key": "nita",
+      "name": "NITA",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000008.png",
+      "names": {
+        "en": "NITA",
+        "zhCN": "妮塔",
+        "zhTW": "妮塔"
+      }
+    },
+    {
+      "id": 16000009,
+      "key": "dynamike",
+      "name": "DYNAMIKE",
+      "class": "ARTILLERY",
+      "avatar": "brawlers/16000009.png",
+      "names": {
+        "en": "DYNAMIKE",
+        "zhCN": "爆破麦克",
+        "zhTW": "爆破麥克"
+      }
+    },
+    {
+      "id": 16000010,
+      "key": "elprimo",
+      "name": "EL PRIMO",
+      "class": "TANK",
+      "avatar": "brawlers/16000010.png",
+      "names": {
+        "en": "EL PRIMO",
+        "zhCN": "普里莫",
+        "zhTW": "艾爾普里莫"
+      }
+    },
+    {
+      "id": 16000011,
+      "key": "mortis",
+      "name": "MORTIS",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000011.png",
+      "names": {
+        "en": "MORTIS",
+        "zhCN": "莫提斯",
+        "zhTW": "莫提斯"
+      }
+    },
+    {
+      "id": 16000012,
+      "key": "crow",
+      "name": "CROW",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000012.png",
+      "names": {
+        "en": "CROW",
+        "zhCN": "黑鸦",
+        "zhTW": "鴉"
+      }
+    },
+    {
+      "id": 16000013,
+      "key": "poco",
+      "name": "POCO",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000013.png",
+      "names": {
+        "en": "POCO",
+        "zhCN": "波可",
+        "zhTW": "波可"
+      }
+    },
+    {
+      "id": 16000014,
+      "key": "bo",
+      "name": "BO",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000014.png",
+      "names": {
+        "en": "BO",
+        "zhCN": "阿博",
+        "zhTW": "鷹獵人 爆"
+      }
+    },
+    {
+      "id": 16000015,
+      "key": "piper",
+      "name": "PIPER",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000015.png",
+      "names": {
+        "en": "PIPER",
+        "zhCN": "佩佩",
+        "zhTW": "小辣椒"
+      }
+    },
+    {
+      "id": 16000016,
+      "key": "pam",
+      "name": "PAM",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000016.png",
+      "names": {
+        "en": "PAM",
+        "zhCN": "帕姆",
+        "zhTW": "帕姆"
+      }
+    },
+    {
+      "id": 16000017,
+      "key": "tara",
+      "name": "TARA",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000017.png",
+      "names": {
+        "en": "TARA",
+        "zhCN": "塔拉",
+        "zhTW": "塔拉"
+      }
+    },
+    {
+      "id": 16000018,
+      "key": "darryl",
+      "name": "DARRYL",
+      "class": "TANK",
+      "avatar": "brawlers/16000018.png",
+      "names": {
+        "en": "DARRYL",
+        "zhCN": "达里尔",
+        "zhTW": "達里爾"
+      }
+    },
+    {
+      "id": 16000019,
+      "key": "penny",
+      "name": "PENNY",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000019.png",
+      "names": {
+        "en": "PENNY",
+        "zhCN": "潘妮",
+        "zhTW": "佩妮"
+      }
+    },
+    {
+      "id": 16000020,
+      "key": "frank",
+      "name": "FRANK",
+      "class": "TANK",
+      "avatar": "brawlers/16000020.png",
+      "names": {
+        "en": "FRANK",
+        "zhCN": "弗兰克",
+        "zhTW": "法蘭克"
+      }
+    },
+    {
+      "id": 16000021,
+      "key": "gene",
+      "name": "GENE",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000021.png",
+      "names": {
+        "en": "GENE",
+        "zhCN": "吉恩",
+        "zhTW": "吉恩"
+      }
+    },
+    {
+      "id": 16000022,
+      "key": "tick",
+      "name": "TICK",
+      "class": "ARTILLERY",
+      "avatar": "brawlers/16000022.png",
+      "names": {
+        "en": "TICK",
+        "zhCN": "迪克",
+        "zhTW": "滴答"
+      }
+    },
+    {
+      "id": 16000023,
+      "key": "leon",
+      "name": "LEON",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000023.png",
+      "names": {
+        "en": "LEON",
+        "zhCN": "里昂",
+        "zhTW": "里昂"
+      }
+    },
+    {
+      "id": 16000024,
+      "key": "rosa",
+      "name": "ROSA",
+      "class": "TANK",
+      "avatar": "brawlers/16000024.png",
+      "names": {
+        "en": "ROSA",
+        "zhCN": "罗莎",
+        "zhTW": "羅莎"
+      }
+    },
+    {
+      "id": 16000025,
+      "key": "carl",
+      "name": "CARL",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000025.png",
+      "names": {
+        "en": "CARL",
+        "zhCN": "卡尔",
+        "zhTW": "卡爾"
+      }
+    },
+    {
+      "id": 16000026,
+      "key": "bibi",
+      "name": "BIBI",
+      "class": "TANK",
+      "avatar": "brawlers/16000026.png",
+      "names": {
+        "en": "BIBI",
+        "zhCN": "比比",
+        "zhTW": "嗶嗶"
+      }
+    },
+    {
+      "id": 16000027,
+      "key": "8bit",
+      "name": "8-BIT",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000027.png",
+      "names": {
+        "en": "8-BIT",
+        "zhCN": "8比特",
+        "zhTW": "比特8號"
+      }
+    },
+    {
+      "id": 16000028,
+      "key": "sandy",
+      "name": "SANDY",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000028.png",
+      "names": {
+        "en": "SANDY",
+        "zhCN": "沙迪",
+        "zhTW": "沙迪"
+      }
+    },
+    {
+      "id": 16000029,
+      "key": "bea",
+      "name": "BEA",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000029.png",
+      "names": {
+        "en": "BEA",
+        "zhCN": "贝亚",
+        "zhTW": "碧兒"
+      }
+    },
+    {
+      "id": 16000030,
+      "key": "emz",
+      "name": "EMZ",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000030.png",
+      "names": {
+        "en": "EMZ",
+        "zhCN": "艾魅",
+        "zhTW": "艾謎"
+      }
+    },
+    {
+      "id": 16000031,
+      "key": "mrp",
+      "name": "MR. P",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000031.png",
+      "names": {
+        "en": "MR. P",
+        "zhCN": "P先生",
+        "zhTW": "Mr.P"
+      }
+    },
+    {
+      "id": 16000032,
+      "key": "max",
+      "name": "MAX",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000032.png",
+      "names": {
+        "en": "MAX",
+        "zhCN": "麦克斯",
+        "zhTW": "麥克絲"
+      }
+    },
+    {
+      "id": 16000034,
+      "key": "jacky",
+      "name": "JACKY",
+      "class": "TANK",
+      "avatar": "brawlers/16000034.png",
+      "names": {
+        "en": "JACKY",
+        "zhCN": "雅琪",
+        "zhTW": "寶姬"
+      }
+    },
+    {
+      "id": 16000035,
+      "key": "gale",
+      "name": "GALE",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000035.png",
+      "names": {
+        "en": "GALE",
+        "zhCN": "格尔",
+        "zhTW": "蓋爾"
+      }
+    },
+    {
+      "id": 16000036,
+      "key": "nani",
+      "name": "NANI",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000036.png",
+      "names": {
+        "en": "NANI",
+        "zhCN": "纳尼",
+        "zhTW": "納妮"
+      }
+    },
+    {
+      "id": 16000037,
+      "key": "sprout",
+      "name": "SPROUT",
+      "class": "ARTILLERY",
+      "avatar": "brawlers/16000037.png",
+      "names": {
+        "en": "SPROUT",
+        "zhCN": "芽芽",
+        "zhTW": "芽芽"
+      }
+    },
+    {
+      "id": 16000038,
+      "key": "surge",
+      "name": "SURGE",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000038.png",
+      "names": {
+        "en": "SURGE",
+        "zhCN": "瑟奇",
+        "zhTW": "奔騰"
+      }
+    },
+    {
+      "id": 16000039,
+      "key": "colette",
+      "name": "COLETTE",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000039.png",
+      "names": {
+        "en": "COLETTE",
+        "zhCN": "科莱特",
+        "zhTW": "葛蕾特"
+      }
+    },
+    {
+      "id": 16000040,
+      "key": "amber",
+      "name": "AMBER",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000040.png",
+      "names": {
+        "en": "AMBER",
+        "zhCN": "琥珀",
+        "zhTW": "安珀"
+      }
+    },
+    {
+      "id": 16000041,
+      "key": "lou",
+      "name": "LOU",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000041.png",
+      "names": {
+        "en": "LOU",
+        "zhCN": "小罗",
+        "zhTW": "阿魯"
+      }
+    },
+    {
+      "id": 16000042,
+      "key": "byron",
+      "name": "BYRON",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000042.png",
+      "names": {
+        "en": "BYRON",
+        "zhCN": "拜伦",
+        "zhTW": "拜倫"
+      }
+    },
+    {
+      "id": 16000043,
+      "key": "edgar",
+      "name": "EDGAR",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000043.png",
+      "names": {
+        "en": "EDGAR",
+        "zhCN": "埃德加",
+        "zhTW": "艾德加"
+      }
+    },
+    {
+      "id": 16000044,
+      "key": "ruffs",
+      "name": "RUFFS",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000044.png",
+      "names": {
+        "en": "RUFFS",
+        "zhCN": "拉夫",
+        "zhTW": "拉夫"
+      }
+    },
+    {
+      "id": 16000045,
+      "key": "stu",
+      "name": "STU",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000045.png",
+      "names": {
+        "en": "STU",
+        "zhCN": "斯图",
+        "zhTW": "駛徒"
+      }
+    },
+    {
+      "id": 16000046,
+      "key": "belle",
+      "name": "BELLE",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000046.png",
+      "names": {
+        "en": "BELLE",
+        "zhCN": "贝尔",
+        "zhTW": "蓓爾"
+      }
+    },
+    {
+      "id": 16000047,
+      "key": "squeak",
+      "name": "SQUEAK",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000047.png",
+      "names": {
+        "en": "SQUEAK",
+        "zhCN": "史魁克",
+        "zhTW": "斯威克"
+      }
+    },
+    {
+      "id": 16000048,
+      "key": "grom",
+      "name": "GROM",
+      "class": "ARTILLERY",
+      "avatar": "brawlers/16000048.png",
+      "names": {
+        "en": "GROM",
+        "zhCN": "格罗姆",
+        "zhTW": "葛羅姆"
+      }
+    },
+    {
+      "id": 16000049,
+      "key": "buzz",
+      "name": "BUZZ",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000049.png",
+      "names": {
+        "en": "BUZZ",
+        "zhCN": "巴兹",
+        "zhTW": "霸子"
+      }
+    },
+    {
+      "id": 16000050,
+      "key": "griff",
+      "name": "GRIFF",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000050.png",
+      "names": {
+        "en": "GRIFF",
+        "zhCN": "格里夫",
+        "zhTW": "格里夫"
+      }
+    },
+    {
+      "id": 16000051,
+      "key": "ash",
+      "name": "ASH",
+      "class": "TANK",
+      "avatar": "brawlers/16000051.png",
+      "names": {
+        "en": "ASH",
+        "zhCN": "阿拾",
+        "zhTW": "阿信"
+      }
+    },
+    {
+      "id": 16000052,
+      "key": "meg",
+      "name": "MEG",
+      "class": "TANK",
+      "avatar": "brawlers/16000052.png",
+      "names": {
+        "en": "MEG",
+        "zhCN": "梅格",
+        "zhTW": "梅格"
+      }
+    },
+    {
+      "id": 16000053,
+      "key": "lola",
+      "name": "LOLA",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000053.png",
+      "names": {
+        "en": "LOLA",
+        "zhCN": "萝拉",
+        "zhTW": "蘿拉"
+      }
+    },
+    {
+      "id": 16000054,
+      "key": "fang",
+      "name": "FANG",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000054.png",
+      "names": {
+        "en": "FANG",
+        "zhCN": "阿方",
+        "zhTW": "範"
+      }
+    },
+    {
+      "id": 16000056,
+      "key": "eve",
+      "name": "EVE",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000056.png",
+      "names": {
+        "en": "EVE",
+        "zhCN": "伊芙",
+        "zhTW": "異芙"
+      }
+    },
+    {
+      "id": 16000057,
+      "key": "janet",
+      "name": "JANET",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000057.png",
+      "names": {
+        "en": "JANET",
+        "zhCN": "珍妮特",
+        "zhTW": "珍娜"
+      }
+    },
+    {
+      "id": 16000058,
+      "key": "bonnie",
+      "name": "BONNIE",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000058.png",
+      "names": {
+        "en": "BONNIE",
+        "zhCN": "邦妮",
+        "zhTW": "邦妮"
+      }
+    },
+    {
+      "id": 16000059,
+      "key": "otis",
+      "name": "OTIS",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000059.png",
+      "names": {
+        "en": "OTIS",
+        "zhCN": "奥蒂斯",
+        "zhTW": "歐提斯"
+      }
+    },
+    {
+      "id": 16000060,
+      "key": "sam",
+      "name": "SAM",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000060.png",
+      "names": {
+        "en": "SAM",
+        "zhCN": "山姆",
+        "zhTW": "山姆"
+      }
+    },
+    {
+      "id": 16000061,
+      "key": "gus",
+      "name": "GUS",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000061.png",
+      "names": {
+        "en": "GUS",
+        "zhCN": "格斯",
+        "zhTW": "格斯"
+      }
+    },
+    {
+      "id": 16000062,
+      "key": "buster",
+      "name": "BUSTER",
+      "class": "TANK",
+      "avatar": "brawlers/16000062.png",
+      "names": {
+        "en": "BUSTER",
+        "zhCN": "巴斯特",
+        "zhTW": "巴斯特"
+      }
+    },
+    {
+      "id": 16000063,
+      "key": "chester",
+      "name": "CHESTER",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000063.png",
+      "names": {
+        "en": "CHESTER",
+        "zhCN": "切斯特",
+        "zhTW": "查斯特"
+      }
+    },
+    {
+      "id": 16000064,
+      "key": "gray",
+      "name": "GRAY",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000064.png",
+      "names": {
+        "en": "GRAY",
+        "zhCN": "戈雷",
+        "zhTW": "蓋瑞"
+      }
+    },
+    {
+      "id": 16000065,
+      "key": "mandy",
+      "name": "MANDY",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000065.png",
+      "names": {
+        "en": "MANDY",
+        "zhCN": "曼迪",
+        "zhTW": "曼蒂"
+      }
+    },
+    {
+      "id": 16000066,
+      "key": "rt",
+      "name": "R-T",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000066.png",
+      "names": {
+        "en": "R-T",
+        "zhCN": "RT",
+        "zhTW": "R—T"
+      }
+    },
+    {
+      "id": 16000067,
+      "key": "willow",
+      "name": "WILLOW",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000067.png",
+      "names": {
+        "en": "WILLOW",
+        "zhCN": "薇洛",
+        "zhTW": "葳洛"
+      }
+    },
+    {
+      "id": 16000068,
+      "key": "maisie",
+      "name": "MAISIE",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000068.png",
+      "names": {
+        "en": "MAISIE",
+        "zhCN": "梅茜",
+        "zhTW": "麥希"
+      }
+    },
+    {
+      "id": 16000069,
+      "key": "hank",
+      "name": "HANK",
+      "class": "TANK",
+      "avatar": "brawlers/16000069.png",
+      "names": {
+        "en": "HANK",
+        "zhCN": "汉克",
+        "zhTW": "漢克"
+      }
+    },
+    {
+      "id": 16000070,
+      "key": "cordelius",
+      "name": "CORDELIUS",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000070.png",
+      "names": {
+        "en": "CORDELIUS",
+        "zhCN": "科迪琉斯",
+        "zhTW": "康迪留斯"
+      }
+    },
+    {
+      "id": 16000071,
+      "key": "doug",
+      "name": "DOUG",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000071.png",
+      "names": {
+        "en": "DOUG",
+        "zhCN": "道格",
+        "zhTW": "道格"
+      }
+    },
+    {
+      "id": 16000072,
+      "key": "pearl",
+      "name": "PEARL",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000072.png",
+      "names": {
+        "en": "PEARL",
+        "zhCN": "珀尔",
+        "zhTW": "珀爾"
+      }
+    },
+    {
+      "id": 16000073,
+      "key": "chuck",
+      "name": "CHUCK",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000073.png",
+      "names": {
+        "en": "CHUCK",
+        "zhCN": "查克",
+        "zhTW": "查克"
+      }
+    },
+    {
+      "id": 16000074,
+      "key": "charlie",
+      "name": "CHARLIE",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000074.png",
+      "names": {
+        "en": "CHARLIE",
+        "zhCN": "查理",
+        "zhTW": "查莉"
+      }
+    },
+    {
+      "id": 16000075,
+      "key": "mico",
+      "name": "MICO",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000075.png",
+      "names": {
+        "en": "MICO",
+        "zhCN": "米科",
+        "zhTW": "米可"
+      }
+    },
+    {
+      "id": 16000076,
+      "key": "kit",
+      "name": "KIT",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000076.png",
+      "names": {
+        "en": "KIT",
+        "zhCN": "凯特",
+        "zhTW": "凱特"
+      }
+    },
+    {
+      "id": 16000077,
+      "key": "larrylawrie",
+      "name": "LARRY & LAWRIE",
+      "class": "ARTILLERY",
+      "avatar": "brawlers/16000077.png",
+      "names": {
+        "en": "LARRY & LAWRIE",
+        "zhCN": "拉里和劳里",
+        "zhTW": "賴瑞和羅瑞"
+      }
+    },
+    {
+      "id": 16000078,
+      "key": "melodie",
+      "name": "MELODIE",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000078.png",
+      "names": {
+        "en": "MELODIE",
+        "zhCN": "麦乐迪",
+        "zhTW": "美樂蒂"
+      }
+    },
+    {
+      "id": 16000079,
+      "key": "angelo",
+      "name": "ANGELO",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000079.png",
+      "names": {
+        "en": "ANGELO",
+        "zhCN": "安吉洛",
+        "zhTW": "安傑洛"
+      }
+    },
+    {
+      "id": 16000080,
+      "key": "draco",
+      "name": "DRACO",
+      "class": "TANK",
+      "avatar": "brawlers/16000080.png",
+      "names": {
+        "en": "DRACO",
+        "zhCN": "德拉科",
+        "zhTW": "德拉古"
+      }
+    },
+    {
+      "id": 16000081,
+      "key": "lily",
+      "name": "LILY",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000081.png",
+      "names": {
+        "en": "LILY",
+        "zhCN": "莉莉",
+        "zhTW": "莉莉"
+      }
+    },
+    {
+      "id": 16000082,
+      "key": "berry",
+      "name": "BERRY",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000082.png",
+      "names": {
+        "en": "BERRY",
+        "zhCN": "拜瑞",
+        "zhTW": "貝瑞"
+      }
+    },
+    {
+      "id": 16000083,
+      "key": "clancy",
+      "name": "CLANCY",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000083.png",
+      "names": {
+        "en": "CLANCY",
+        "zhCN": "克兰西",
+        "zhTW": "克蘭西"
+      }
+    },
+    {
+      "id": 16000084,
+      "key": "moe",
+      "name": "MOE",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000084.png",
+      "names": {
+        "en": "MOE",
+        "zhCN": "钻地阿萌",
+        "zhTW": "莫"
+      }
+    },
+    {
+      "id": 16000085,
+      "key": "kenji",
+      "name": "KENJI",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000085.png",
+      "names": {
+        "en": "KENJI",
+        "zhCN": "健次",
+        "zhTW": "賢治"
+      }
+    },
+    {
+      "id": 16000086,
+      "key": "shade",
+      "name": "SHADE",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000086.png",
+      "names": {
+        "en": "SHADE",
+        "zhCN": "谢德",
+        "zhTW": "謝德"
+      }
+    },
+    {
+      "id": 16000087,
+      "key": "juju",
+      "name": "JUJU",
+      "class": "ARTILLERY",
+      "avatar": "brawlers/16000087.png",
+      "names": {
+        "en": "JUJU",
+        "zhCN": "珠珠",
+        "zhTW": "茱茱"
+      }
+    },
+    {
+      "id": 16000089,
+      "key": "meeple",
+      "name": "MEEPLE",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000089.png",
+      "names": {
+        "en": "MEEPLE",
+        "zhCN": "谜宝",
+        "zhTW": "謎寶"
+      }
+    },
+    {
+      "id": 16000090,
+      "key": "ollie",
+      "name": "OLLIE",
+      "class": "TANK",
+      "avatar": "brawlers/16000090.png",
+      "names": {
+        "en": "OLLIE",
+        "zhCN": "奥利",
+        "zhTW": "奧利"
+      }
+    },
+    {
+      "id": 16000091,
+      "key": "lumi",
+      "name": "LUMI",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000091.png",
+      "names": {
+        "en": "LUMI",
+        "zhCN": "露米",
+        "zhTW": "露米"
+      }
+    },
+    {
+      "id": 16000092,
+      "key": "finx",
+      "name": "FINX",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000092.png",
+      "names": {
+        "en": "FINX",
+        "zhCN": "芬克斯",
+        "zhTW": "芬克斯"
+      }
+    },
+    {
+      "id": 16000093,
+      "key": "jaeyong",
+      "name": "JAE-YONG",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000093.png",
+      "names": {
+        "en": "JAE-YONG",
+        "zhCN": "载勇",
+        "zhTW": "載勇"
+      }
+    },
+    {
+      "id": 16000094,
+      "key": "kaze",
+      "name": "KAZE",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000094.png",
+      "names": {
+        "en": "KAZE",
+        "zhCN": "风姬",
+        "zhTW": "小風"
+      }
+    },
+    {
+      "id": 16000095,
+      "key": "alli",
+      "name": "ALLI",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000095.png",
+      "names": {
+        "en": "ALLI",
+        "zhCN": "鳄梨",
+        "zhTW": "愛莉"
+      }
+    },
+    {
+      "id": 16000096,
+      "key": "trunk",
+      "name": "TRUNK",
+      "class": "TANK",
+      "avatar": "brawlers/16000096.png",
+      "names": {
+        "en": "TRUNK",
+        "zhCN": "桩",
+        "zhTW": "特朗克"
+      }
+    },
+    {
+      "id": 16000097,
+      "key": "mina",
+      "name": "MINA",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000097.png",
+      "names": {
+        "en": "MINA",
+        "zhCN": "米娜",
+        "zhTW": "蜜娜"
+      }
+    },
+    {
+      "id": 16000098,
+      "key": "ziggy",
+      "name": "ZIGGY",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000098.png",
+      "names": {
+        "en": "ZIGGY",
+        "zhCN": "兹奇",
+        "zhTW": "茲奇"
+      }
+    },
+    {
+      "id": 16000099,
+      "key": "pierce",
+      "name": "PIERCE",
+      "class": "MARKSMAN",
+      "avatar": "brawlers/16000099.png",
+      "names": {
+        "en": "PIERCE",
+        "zhCN": "皮尔斯",
+        "zhTW": "皮爾斯"
+      }
+    },
+    {
+      "id": 16000100,
+      "key": "gigi",
+      "name": "GIGI",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000100.png",
+      "names": {
+        "en": "GIGI",
+        "zhCN": "琪琪",
+        "zhTW": "琪琪"
+      }
+    },
+    {
+      "id": 16000101,
+      "key": "glowy",
+      "name": "GLOWY",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000101.png",
+      "names": {
+        "en": "GLOWY",
+        "zhCN": "格鲁伊",
+        "zhTW": "格魯伊"
+      }
+    },
+    {
+      "id": 16000102,
+      "key": "sirius",
+      "name": "SIRIUS",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000102.png",
+      "names": {
+        "en": "SIRIUS",
+        "zhCN": "西里乌斯",
+        "zhTW": "西里烏斯"
+      }
+    },
+    {
+      "id": 16000103,
+      "key": "najia",
+      "name": "NAJIA",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000103.png",
+      "names": {
+        "en": "NAJIA",
+        "zhCN": "娜吉亚",
+        "zhTW": "娜吉亞"
+      }
+    },
+    {
+      "id": 16000104,
+      "key": "damian",
+      "name": "DAMIAN",
+      "class": "TANK",
+      "avatar": "brawlers/16000104.png",
+      "names": {
+        "en": "DAMIAN",
+        "zhCN": "达米安",
+        "zhTW": "達米安"
+      }
+    },
+    {
+      "id": 16000105,
+      "key": "starrnova",
+      "name": "STARR NOVA",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000105.png",
+      "names": {
+        "en": "STARR NOVA",
+        "zhCN": "斯塔诺娃",
+        "zhTW": "絲塔諾娃"
+      }
+    },
+    {
+      "id": 16000106,
+      "key": "bolt",
+      "name": "BOLT",
+      "class": "TANK",
+      "avatar": "brawlers/16000106.png",
+      "names": {
+        "en": "BOLT",
+        "zhCN": "博尔特",
+        "zhTW": "博爾特"
+      }
+    },
+    {
+      "id": 16000107,
+      "key": "nori",
+      "name": "NORI",
+      "class": "ASSASSIN",
+      "avatar": "brawlers/16000107.png",
+      "names": {
+        "en": "NORI",
+        "zhCN": "阿宪",
+        "zhTW": "憲"
+      }
+    },
+    {
+      "id": 16000108,
+      "key": "wendy",
+      "name": "WENDY",
+      "class": "SUPPORT",
+      "avatar": "brawlers/16000108.png",
+      "names": {
+        "en": "WENDY",
+        "zhCN": "温蒂",
+        "zhTW": "溫蒂"
+      }
+    },
+    {
+      "id": 16000109,
+      "key": "cosmo",
+      "name": "COSMO",
+      "class": "CONTROL",
+      "avatar": "brawlers/16000109.png",
+      "names": {
+        "en": "COSMO",
+        "zhCN": "科斯莫",
+        "zhTW": "科斯莫"
+      }
+    },
+    {
+      "id": 16000110,
+      "key": "vince",
+      "name": "VINCE",
+      "class": "DAMAGE",
+      "avatar": "brawlers/16000110.png",
+      "names": {
+        "en": "VINCE",
+        "zhCN": "文斯",
+        "zhTW": "文斯"
+      }
+    }
+  ]
+}

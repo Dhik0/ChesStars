@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "count": 6,
+  "modes": [
+    {
+      "key": "knockout",
+      "total_games": 645197,
+      "names": {
+        "en": "Knockout",
+        "zhCN": "淘汰赛",
+        "zhTW": "淘汰賽"
+      },
+      "short_names": {
+        "en": "KO",
+        "zhCN": "淘汰",
+        "zhTW": "淘汰"
+      }
+    },
+    {
+      "key": "bounty",
+      "total_games": 623639,
+      "names": {
+        "en": "Bounty",
+        "zhCN": "赏金猎人",
+        "zhTW": "賞金獵人"
+      },
+      "short_names": {
+        "en": "Bounty",
+        "zhCN": "赏金",
+        "zhTW": "賞金"
+      }
+    },
+    {
+      "key": "brawlBall",
+      "total_games": 603899,
+      "names": {
+        "en": "Brawl Ball",
+        "zhCN": "乱斗足球",
+        "zhTW": "亂鬥足球"
+      },
+      "short_names": {
+        "en": "Ball",
+        "zhCN": "足球",
+        "zhTW": "足球"
+      }
+    },
+    {
+      "key": "gemGrab",
+      "total_games": 603418,
+      "names": {
+        "en": "Gem Grab",
+        "zhCN": "宝石争霸",
+        "zhTW": "寶石爭霸"
+      },
+      "short_names": {
+        "en": "Gem",
+        "zhCN": "宝石",
+        "zhTW": "寶石"
+      }
+    },
+    {
+      "key": "heist",
+      "total_games": 591868,
+      "names": {
+        "en": "Heist",
+        "zhCN": "金库攻防",
+        "zhTW": "金庫攻防"
+      },
+      "short_names": {
+        "en": "Heist",
+        "zhCN": "金库",
+        "zhTW": "金庫"
+      }
+    },
+    {
+      "key": "hotZone",
+      "total_games": 585212,
+      "names": {
+        "en": "Hot Zone",
+        "zhCN": "热区争夺",
+        "zhTW": "熱區爭奪"
+      },
+      "short_names": {
+        "en": "Zone",
+        "zhCN": "热区",
+        "zhTW": "熱區"
+      }
+    }
+  ]
+}

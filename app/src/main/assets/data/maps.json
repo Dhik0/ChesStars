@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "count": 26,
+  "maps": [
+    {
+      "name": "Out in the Open",
+      "mode": "knockout",
+      "total_games": 159791,
+      "names": {
+        "en": "Out in the Open",
+        "zhCN": "空旷荒野",
+        "zhTW": "空曠荒野"
+      }
+    },
+    {
+      "name": "New Horizons",
+      "mode": "knockout",
+      "total_games": 158579,
+      "names": {
+        "en": "New Horizons",
+        "zhCN": "新地平线",
+        "zhTW": "新地平綫"
+      }
+    },
+    {
+      "name": "Belle's Rock",
+      "mode": "knockout",
+      "total_games": 158380,
+      "names": {
+        "en": "Belle's Rock",
+        "zhCN": "摇滚贝尔",
+        "zhTW": "搖滾貝爾"
+      }
+    },
+    {
+      "name": "Flaring Phoenix",
+      "mode": "knockout",
+      "total_games": 157690,
+      "names": {
+        "en": "Flaring Phoenix",
+        "zhCN": "烈焰凤凰",
+        "zhTW": "烈焰鳳凰"
+      }
+    },
+    {
+      "name": "Hideout",
+      "mode": "bounty",
+      "total_games": 157501,
+      "names": {
+        "en": "Hideout",
+        "zhCN": "草丛迷踪",
+        "zhTW": "草叢迷蹤"
+      }
+    },
+    {
+      "name": "Shooting Star",
+      "mode": "bounty",
+      "total_games": 156461,
+      "names": {
+        "en": "Shooting Star",
+        "zhCN": "神秘流星",
+        "zhTW": "神秘流星"
+      }
+    },
+    {
+      "name": "Dry Season",
+      "mode": "bounty",
+      "total_games": 156295,
+      "names": {
+        "en": "Dry Season",
+        "zhCN": "酷热地带",
+        "zhTW": "酷熱地帶"
+      }
+    },
+    {
+      "name": "Layer Cake",
+      "mode": "bounty",
+      "total_games": 153382,
+      "names": {
+        "en": "Layer Cake",
+        "zhCN": "夹心蛋糕",
+        "zhTW": "夾心蛋糕"
+      }
+    },
+    {
+      "name": "Center Stage",
+      "mode": "brawlBall",
+      "total_games": 152006,
+      "names": {
+        "en": "Center Stage",
+        "zhCN": "中心舞台",
+        "zhTW": "中心舞台"
+      }
+    },
+    {
+      "name": "Undermine",
+      "mode": "gemGrab",
+      "total_games": 151803,
+      "names": {
+        "en": "Undermine",
+        "zhCN": "十面埋伏",
+        "zhTW": "地下礦坑"
+      }
+    },
+    {
+      "name": "Sneaky Fields",
+      "mode": "brawlBall",
+      "total_games": 151465,
+      "names": {
+        "en": "Sneaky Fields",
+        "zhCN": "绿茵球场",
+        "zhTW": "綠蔭球場"
+      }
+    },
+    {
+      "name": "Gem Fort",
+      "mode": "gemGrab",
+      "total_games": 150889,
+      "names": {
+        "en": "Gem Fort",
+        "zhCN": "宝石要塞",
+        "zhTW": "寶石要塞"
+      }
+    },
+    {
+      "name": "Triple Dribble",
+      "mode": "brawlBall",
+      "total_games": 150706,
+      "names": {
+        "en": "Triple Dribble",
+        "zhCN": "三重威胁",
+        "zhTW": "三重威脅"
+      }
+    },
+    {
+      "name": "Hard Rock Mine",
+      "mode": "gemGrab",
+      "total_games": 150542,
+      "names": {
+        "en": "Hard Rock Mine",
+        "zhCN": "硬石矿井",
+        "zhTW": "堅石礦井"
+      }
+    },
+    {
+      "name": "Double Swoosh",
+      "mode": "gemGrab",
+      "total_games": 150184,
+      "names": {
+        "en": "Double Swoosh",
+        "zhCN": "嗖嗖作响",
+        "zhTW": "咻咻作響"
+      }
+    },
+    {
+      "name": "Pinball Dreams",
+      "mode": "brawlBall",
+      "total_games": 149722,
+      "names": {
+        "en": "Pinball Dreams",
+        "zhCN": "梦幻弹珠",
+        "zhTW": "夢幻彈珠"
+      }
+    },
+    {
+      "name": "Hot Potato",
+      "mode": "heist",
+      "total_games": 149397,
+      "names": {
+        "en": "Hot Potato",
+        "zhCN": "烫手山芋",
+        "zhTW": "燙手山芋"
+      }
+    },
+    {
+      "name": "Bridge Too Far",
+      "mode": "heist",
+      "total_games": 148372,
+      "names": {
+        "en": "Bridge Too Far",
+        "zhCN": "遥远的桥",
+        "zhTW": "遙遠的橋"
+      }
+    },
+    {
+      "name": "Ring of Fire",
+      "mode": "hotZone",
+      "total_games": 148078,
+      "names": {
+        "en": "Ring of Fire",
+        "zhCN": "灼热火圈",
+        "zhTW": "灼熱火圈"
+      }
+    },
+    {
+      "name": "Safe Zone",
+      "mode": "heist",
+      "total_games": 147878,
+      "names": {
+        "en": "Safe Zone",
+        "zhCN": "安全区域",
+        "zhTW": "安全區域"
+      }
+    },
+    {
+      "name": "Dueling Beetles",
+      "mode": "hotZone",
+      "total_games": 147782,
+      "names": {
+        "en": "Dueling Beetles",
+        "zhCN": "甲虫决斗",
+        "zhTW": "甲蟲決鬥"
+      }
+    },
+    {
+      "name": "Kaboom Canyon",
+      "mode": "heist",
+      "total_games": 146221,
+      "names": {
+        "en": "Kaboom Canyon",
+        "zhCN": "轰隆峡谷",
+        "zhTW": "轟隆峽谷"
+      }
+    },
+    {
+      "name": "Open Business",
+      "mode": "hotZone",
+      "total_games": 146188,
+      "names": {
+        "en": "Open Business",
+        "zhCN": "开门营业",
+        "zhTW": "開門大吉"
+      }
+    },
+    {
+      "name": "Parallel Plays",
+      "mode": "hotZone",
+      "total_games": 143164,
+      "names": {
+        "en": "Parallel Plays",
+        "zhCN": "平行游戏",
+        "zhTW": "平行游戲"
+      }
+    },
+    {
+      "name": "Goldarm Gulch",
+      "mode": "knockout",
+      "total_games": 5581,
+      "names": {
+        "en": "Goldarm Gulch",
+        "zhCN": "金臂峡谷",
+        "zhTW": "金臂峽谷"
+      }
+    },
+    {
+      "name": "Flowing Springs",
+      "mode": "knockout",
+      "total_games": 5176,
+      "names": {
+        "en": "Flowing Springs",
+        "zhCN": "涓涓溪流",
+        "zhTW": "潺潺流水"
+      }
+    }
+  ]
+}

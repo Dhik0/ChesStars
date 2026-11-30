@@ -1,3 +1,366 @@
 <resources>
     <string name="app_name">ChesStars</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_draft">Draft</string>
+    <string name="nav_history">History</string>
+    <string name="nav_settings">Settings</string>
+    <string name="nav_about">About</string>
+
+    <!-- Screens -->
+    <string name="draft_empty">No drafts yet</string>
+    <string name="history_empty">No records yet</string>
+
+    <!-- History -->
+    <string name="history_total">Matches</string>
+    <string name="history_win_rate">Win rate</string>
+    <string name="history_avg_score">Avg score</string>
+    <string name="history_clear">Clear history</string>
+    <string name="history_clear_confirm_title">Clear all records?</string>
+    <string name="history_clear_confirm_message">This can\'t be undone.</string>
+    <string name="history_delete_record">Delete record</string>
+    <string name="history_result_pending">Unmarked</string>
+    <string name="history_result_win">Win</string>
+    <string name="history_result_loss">Loss</string>
+
+    <!-- Draft -->
+    <string name="draft_loading">Loading match data…</string>
+    <string name="draft_load_failed">Couldn\'t load match data</string>
+    <string name="draft_map">Map</string>
+    <string name="draft_pick_first">First pick</string>
+    <string name="draft_pick_second">Second pick</string>
+    <string name="draft_filter_all">All</string>
+    <string name="draft_search_hint">Search brawlers</string>
+    <string name="draft_no_result">No matching brawlers</string>
+    <string name="draft_no_matchup">No matchup data</string>
+    <string name="draft_counter_tag">Matchup %1$s</string>
+    <string name="draft_review_title">Draft review</string>
+
+    <!-- Brawler classes -->
+    <string name="class_tank">Tank</string>
+    <string name="class_damage">Damage</string>
+    <string name="class_marksman">Marksman</string>
+    <string name="class_artillery">Artillery</string>
+    <string name="class_assassin">Assassin</string>
+    <string name="class_control">Control</string>
+    <string name="class_support">Support</string>
+
+    <!-- Review grades -->
+    <string name="grade_brilliant">Brilliant</string>
+    <string name="grade_great">Great</string>
+    <string name="grade_best">Best</string>
+    <string name="grade_good">Solid</string>
+    <string name="grade_inaccuracy">Inaccurate</string>
+    <string name="grade_mistake">Mistake</string>
+    <string name="grade_blunder">Blunder</string>
+
+    <!-- About -->
+    <string name="about_version">Version %1$s</string>
+    <string name="about_developer_name">Dhiko</string>
+    <string name="about_developer_handle">@Dhik0</string>
+    <string name="about_discord">Discord</string>
+    <string name="about_qq_group">QQ group</string>
+    <string name="about_open_failed">No app can open this link</string>
+
+    <!-- Settings -->
+    <string name="settings_theme">Theme</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_history_mode">History display</string>
+    <string name="settings_review_sfx">Review sound</string>
+    <string name="settings_sfx_volume">Sound volume</string>
+    <string name="settings_haptics">Haptics</string>
+    <string name="settings_animations">Animations</string>
+    <string name="settings_group_appearance">Appearance &amp; feel</string>
+    <string name="settings_group_review">Review &amp; results</string>
+    <string name="settings_group_data">Data &amp; backup</string>
+
+    <!-- Settings sub-pages -->
+    <string name="settings_general">General &amp; interaction</string>
+    <string name="settings_review">Review &amp; results</string>
+    <string name="settings_data">Data &amp; backup</string>
+
+    <!-- Review sound presets -->
+    <string name="sfx_none">Mute</string>
+    <string name="sfx_pro_2025">Pro 2025</string>
+    <string name="sfx_pro_2026">Pro 2026</string>
+    <string name="sfx_hypercharge">Hypercharge</string>
+    <string name="sfx_custom">Custom audio</string>
+    <string name="sfx_import">Import audio</string>
+
+    <!-- History display mode -->
+    <string name="history_mode_precise">Exact values</string>
+    <string name="history_mode_approximate">Approximate</string>
+
+    <!-- Theme mode -->
+    <string name="theme_mode_title">Theme mode</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_pure_black">AMOLED</string>
+
+    <!-- Palette style -->
+    <string name="palette_style_title">Palette style</string>
+    <string name="palette_tonal_spot">Standard</string>
+    <string name="palette_expressive">Expressive</string>
+    <string name="palette_neutral">Neutral</string>
+    <string name="palette_vibrant">Vibrant</string>
+
+    <!-- Seed colors -->
+    <string name="seed_color_title">Seed color</string>
+    <string name="seed_klein_blue">Klein blue</string>
+    <string name="seed_indigo">Indigo</string>
+    <string name="seed_coral">Coral</string>
+    <string name="seed_mint">Mint</string>
+    <string name="seed_amber">Amber</string>
+    <string name="seed_violet">Violet</string>
+    <string name="seed_teal">Teal</string>
+    <string name="seed_rose">Rose</string>
+
+    <!-- Language -->
+    <string name="language_system">System</string>
+    <string name="language_zh_cn">简体中文</string>
+    <string name="language_zh_tw">繁體中文</string>
+    <string name="language_en">English</string>
+
+    <!-- Actions -->
+    <string name="action_back">Back</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_reset">Reset</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+
+    <!-- Map picker -->
+    <string name="picker_title">Choose a map</string>
+    <string name="common_games">%1$d games</string>
+
+    <!-- Draft board -->
+    <string name="draft_first_ally">Blue first</string>
+    <string name="draft_first_enemy">Red first</string>
+    <string name="draft_first_ally_chip">Blue</string>
+    <string name="draft_first_enemy_chip">Red</string>
+    <string name="draft_undo">Undo</string>
+    <string name="exit_hint">Swipe back again to exit</string>
+
+    <!-- Rarity sections -->
+    <string name="rarity_common">Starting</string>
+    <string name="rarity_rare">Starting / Rare</string>
+    <string name="rarity_super_rare">Super Rare</string>
+    <string name="rarity_epic">Epic</string>
+    <string name="rarity_mythic">Mythic</string>
+    <string name="rarity_legendary">Legendary</string>
+    <string name="rarity_ultra_legendary">Ultra Legendary</string>
+
+    <!-- Hero pool -->
+    <string name="pool_head_ally">Top picks</string>
+    <string name="pool_head_enemy">Likely enemy picks</string>
+    <string name="pool_banned">Banned</string>
+    <string name="pool_empty_ban_title">Empty ban</string>
+    <string name="pool_empty_ban_desc">No hero banned in this slot, reusable</string>
+    <string name="pool_empty_ban_skip">Skip</string>
+    <string name="pool_no_candidates">No heroes left to pick</string>
+    <string name="pool_complete_title">Draft complete</string>
+    <string name="pool_complete_desc">Tap any slot to clear it, or tap Reset to start this game over</string>
+
+    <!-- Matchup sheet -->
+    <string name="matchup_map_score">Map score</string>
+    <string name="matchup_weak">Weak</string>
+    <string name="matchup_strong">Strong</string>
+    <string name="matchup_weak_empty">No clear counters against you</string>
+    <string name="matchup_strong_empty">No clear counters in your favour</string>
+    <string name="matchup_no_records">No matchup records for this hero on this map</string>
+    <string name="matchup_all_even">All deltas are near zero, even matchups</string>
+    <string name="matchup_mode_note">Showing mode-level matchups, the map sample is too small.</string>
+    <string name="matchup_open_breakdown">View score breakdown</string>
+    <string name="matchup_no_map_data">No map data</string>
+    <string name="matchup_row_meta">%1$s · %2$s games</string>
+
+    <!-- Score breakdown -->
+    <string name="detail_win_rate_line">Win %1$s%% · Pick %2$s</string>
+    <string name="detail_no_sample">No games on this map</string>
+    <string name="detail_score_ban">Ban score</string>
+    <string name="detail_score_dynamic">Dynamic score</string>
+    <string name="detail_breakdown_base">Map strength</string>
+    <string name="detail_breakdown_use">Pick rate</string>
+    <string name="detail_breakdown_counter">Counter matchup</string>
+    <string name="detail_breakdown_wr">Map win rate</string>
+    <string name="detail_breakdown_comp">Team composition</string>
+    <string name="detail_breakdown_first">First-pick priority</string>
+    <string name="detail_order_adj">Order adjustment</string>
+    <string name="detail_reasons_title">Score breakdown</string>
+    <string name="detail_vs_ally">Against your picks</string>
+    <string name="detail_vs_enemy">Against enemy picks</string>
+    <string name="detail_no_matchup">No record</string>
+    <string name="detail_expected">Exp. %1$s%%</string>
+
+    <!-- Score reasons -->
+    <string name="reason_ban_top_tier">Top of this map tier list (%1$s)</string>
+    <string name="reason_ban_high_tier">High map strength (%1$s)</string>
+    <string name="reason_ban_use_max">Highest pick rate on this map</string>
+    <string name="reason_ban_use_high">High pick rate (%1$s percentile)</string>
+    <string name="reason_ban_first_pickable">First-pickable, easy for the enemy to take</string>
+    <string name="reason_ban_win_rate">Smoothed win rate %1$s over %2$d games</string>
+    <string name="reason_ban_threat">Very high overall threat</string>
+    <string name="reason_ban_no_sample">No games on this map, scored as neutral 50</string>
+    <string name="reason_pick_base">Map strength %1$s</string>
+    <string name="reason_pick_base_neutral">No games on this map, strength scored as neutral 50</string>
+    <string name="reason_pick_no_reveal">Enemy has not revealed yet, counter weight inactive</string>
+    <string name="reason_pick_no_matchup">No matchup records, counter scored as neutral</string>
+    <string name="reason_pick_counter_avg">Average matchup %1$spp (vs %2$d/%3$d revealed heroes)</string>
+    <string name="reason_pick_partial">Some opponents have no matchup record</string>
+    <string name="reason_pick_synergy">Counters %1$d opponents, counter weight x%2$s</string>
+    <string name="reason_pick_sample_none">Only %1$d games on this map, win rate ignored</string>
+    <string name="reason_pick_sample_low">%1$d games on this map, win rate weighted at %2$d%%</string>
+    <string name="reason_order_first_first">Safe first pick in the first-pick slot</string>
+    <string name="reason_order_first_last">Late-game hero taken early, easy to counter</string>
+    <string name="reason_order_last_last">Late-game hero in the last-pick slot</string>
+    <string name="reason_order_last_first">First-pick hero wasted on a late slot</string>
+    <string name="reason_enemy_mode">Enemy entry: sorted by map strength and pick rate</string>
+
+    <!-- Counter tags -->
+    <string name="tag_counter">Counters %1$s %2$s</string>
+    <string name="tag_fear">Fears %1$s %2$s</string>
+    <string name="tag_threat">Counters your %1$s %2$s</string>
+    <string name="tag_threat_fear">Fears your %1$s %2$s</string>
+
+    <!-- 顺位 -->
+    <string name="order_first">First pick</string>
+    <string name="order_last">Late pick</string>
+
+    <!-- 段位（数据门槛标签，如「传奇 I+」） -->
+    <string name="tier_bronze">Bronze</string>
+    <string name="tier_silver">Silver</string>
+    <string name="tier_gold">Gold</string>
+    <string name="tier_diamond">Diamond</string>
+    <string name="tier_mythic">Mythic</string>
+    <string name="tier_legendary">Legendary</string>
+    <string name="tier_masters">Masters</string>
+    <string name="tier_pro">Pro</string>
+    <string name="tier_at_least">%1$s+</string>
+
+    <!-- Match score & objectives -->
+    <string name="grade_book">Book move</string>
+    <string name="grade_miss">Missed win</string>
+    <string name="objective_goals">Goals</string>
+    <string name="objective_zone_seconds">Zone (s)</string>
+    <string name="objective_stars">Stars</string>
+    <string name="objective_safe_damage">Safe dmg</string>
+    <string name="objective_gems">Gems</string>
+
+    <!-- Save sheet -->
+    <string name="save_title">Record this match</string>
+    <string name="save_edit_title">Edit match</string>
+    <string name="save_score_title">Result</string>
+    <string name="save_score_hint">Tap again to clear</string>
+    <string name="save_stats_title">Stats</string>
+    <string name="save_team_ally">Your team</string>
+    <string name="save_team_enemy">Enemy team</string>
+    <string name="save_enemy_hint">Optional</string>
+    <string name="save_self">Me</string>
+    <string name="save_star">MVP</string>
+    <string name="save_kills">Kills</string>
+    <string name="save_deaths">Deaths</string>
+    <string name="save_damage">Damage</string>
+    <string name="save_healing">Healing</string>
+    <string name="save_damage_taken">Taken</string>
+    <string name="save_unit_wan">k</string>
+    <string name="save_quick">Save lineup only</string>
+    <string name="save_save_and_review">Save and review</string>
+    <string name="save_save_only">Save</string>
+    <string name="save_close">Close</string>
+
+    <!-- Review sheet -->
+    <string name="review_title">Match review</string>
+    <string name="review_cta">Review</string>
+    <string name="review_team_avg">Team avg</string>
+    <string name="review_ally_team">Your team</string>
+    <string name="review_enemy_team">Enemy team</string>
+    <string name="review_score_label">Score</string>
+    <string name="review_kd">K/D</string>
+    <string name="review_stat_kills">Kills</string>
+    <string name="review_stat_deaths">Deaths</string>
+    <string name="review_stat_damage">Damage</string>
+    <string name="review_healing">Healing</string>
+    <string name="review_damage_taken">Taken</string>
+    <string name="review_dmg_share">Dmg share</string>
+    <string name="review_kill_share">Kill share</string>
+    <string name="review_no_data">No data</string>
+    <string name="review_no_data_hint">No stats entered, not rated. Add K/D/damage to review.</string>
+    <string name="review_enemy_empty">No enemy stats entered</string>
+    <string name="review_edit">Edit stats</string>
+    <string name="review_legend_title">Grade legend</string>
+    <string name="review_legend_aria">Show grade legend</string>
+    <string name="review_sound_on">Mute</string>
+    <string name="review_sound_off">Unmute</string>
+    <string name="review_pending_hint">Pick a score first to review</string>
+    <string name="review_brilliant_banner">%1$s · brilliant</string>
+
+    <!-- History -->
+    <string name="history_pending">%1$d pending</string>
+    <string name="history_pending_hint">%1$d matches awaiting a score</string>
+    <string name="history_record">Add stats</string>
+    <string name="history_edit">Edit</string>
+    <string name="history_delete">Delete</string>
+    <string name="history_delete_title">Delete this match?</string>
+    <string name="history_delete_hint">This cannot be undone</string>
+    <string name="history_self_tag">Me</string>
+    <string name="history_star_tag">MVP</string>
+    <string name="history_enemy_tag">Enemy</string>
+    <string name="history_stat_line">K %1$s · D %2$s · DMG %3$s</string>
+    <string name="history_bans">Bans</string>
+    <string name="draft_record_cta">Record this match</string>
+    <string name="draft_recorded_cta">Recorded, edit stats</string>
+    <string name="settings_reveal_interval">Reveal interval</string>
+    <string name="history_stat_pending">Pending</string>
+
+    <!-- Data source & pull -->
+    <string name="settings_data_date">Data date</string>
+    <string name="settings_total_battles">Total battles</string>
+    <string name="settings_season_start">Season start</string>
+    <string name="settings_min_tier">Min rank</string>
+    <string name="settings_brawler_count">Heroes</string>
+    <string name="settings_map_count">Maps</string>
+    <string name="settings_matchup_count">Matchup pairs</string>
+    <string name="settings_unknown">Unknown</string>
+    <string name="settings_data_source">Source</string>
+    <string name="settings_pull_data">Pull latest data</string>
+    <string name="source_builtin">Bundled</string>
+    <string name="source_cache">Local cache</string>
+    <string name="source_remote">Remote update</string>
+    <string name="pull_latest">Already up to date (%1$s)</string>
+    <string name="pull_updated">Updated to %1$s</string>
+    <string name="pull_updated_no_persist">Updated to %1$s (storage full, this session only)</string>
+    <string name="pull_stale">Mirror returned a copy about %1$d h old, try again later</string>
+    <string name="pull_failed_timeout">Pull failed: connection timed out</string>
+    <string name="pull_failed_offline">Pull failed: network unreachable</string>
+    <string name="pull_failed_blocked">Pull failed: source is rate limiting, try later</string>
+    <string name="pull_failed_unavailable">Pull failed: source unavailable</string>
+
+    <!-- Backup -->
+    <string name="settings_backup_export">Export backup</string>
+    <string name="settings_backup_import">Import backup</string>
+    <string name="backup_exported">Backup exported</string>
+    <string name="backup_failed">Operation failed, check free storage and retry</string>
+    <string name="backup_import_title">Import backup</string>
+    <string name="backup_import_summary">%1$d matches in this file</string>
+    <string name="backup_import_hint">Merge only adds missing matches, overwrite replaces everything</string>
+    <string name="backup_import_merge">Merge</string>
+    <string name="backup_import_overwrite">Overwrite</string>
+    <string name="backup_invalid_json">File is not valid JSON</string>
+    <string name="backup_invalid_schema">This is not a ChesStars backup</string>
+    <string name="backup_invalid_version">Backup comes from a newer app version, update first</string>
+    <string name="backup_invalid_records">No readable match records in this file</string>
+    <string name="backup_imported">Restored %1$d matches</string>
+    <string name="backup_merged">Merged, %1$d matches in total</string>
+
+    <!-- Update -->
+    <string name="settings_check_update">Check for updates</string>
+    <string name="update_title">New version v%1$s</string>
+    <string name="update_current">Current v%1$s</string>
+    <string name="update_mirror">Cannot reach GitHub? Try the mirror</string>
+    <string name="update_ignore">Ignore this version</string>
+    <string name="update_download">Download from GitHub</string>
+    <string name="update_later">Later</string>
+    <string name="update_latest">Already on the latest version (v%1$s)</string>
+    <string name="update_failed">Check failed, verify your network and retry</string>
 </resources>
