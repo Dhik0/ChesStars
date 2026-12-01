@@ -146,7 +146,6 @@ app/src/main/
 - **Issues** —— [提交 Issue](https://github.com/Dhik0/ChesStars/issues)：程式錯誤與功能建議。
 - **翻譯** —— 每條文案都是一個 `strings.xml` 條目。想讓 App 支援你的語言？開個 Issue 認領即可，改動範圍很小。
 
-動手改程式碼前請先讀 [`AGENTS.md`](AGENTS.md)，它是本倉庫的強制風格與架構約定。
 
 ## 授權
 
