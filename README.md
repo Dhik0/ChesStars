@@ -10,6 +10,7 @@
 [![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
 [![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#tech-stack)
 [![Status](https://img.shields.io/badge/status-in%20development-orange?style=flat-square)](#project-status)
+![Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?color=brightgreen)
 
 </div>
 
@@ -146,7 +147,6 @@ app/src/main/
 - **Issues** — [Open an issue](https://github.com/Dhik0/ChesStars/issues) for bugs and feature requests.
 - **Translations** — every string is a plain `strings.xml` entry. Want your language in the app? Open an issue and claim it; adding one is a small, self-contained change.
 
-Contributors should read [`AGENTS.md`](AGENTS.md) before touching the code — it is the binding style and architecture contract for this repository.
 
 ## License
 

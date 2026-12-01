@@ -9,7 +9,8 @@
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#從原始碼建置)
 [![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#技術棧)
-[![Status](https://img.shields.io/badge/status-重構開發中-orange?style=flat-square)](#專案狀態)
+[![Status](https://img.shields.io/badge/status-開發中-orange?style=flat-square)](#專案狀態)
+![Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?color=brightgreen)
 
 </div>
 
@@ -146,7 +147,6 @@ app/src/main/
 - **Issues** —— [提交 Issue](https://github.com/Dhik0/ChesStars/issues)：程式錯誤與功能建議。
 - **翻譯** —— 每條文案都是一個 `strings.xml` 條目。想讓 App 支援你的語言？開個 Issue 認領即可，改動範圍很小。
 
-動手改程式碼前請先讀 [`AGENTS.md`](AGENTS.md)，它是本倉庫的強制風格與架構約定。
 
 ## 授權
 
