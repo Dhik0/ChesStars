@@ -13,6 +13,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -36,10 +37,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -55,8 +59,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -91,6 +98,19 @@ private const val SLOT_SCORE_MS = 240
 
 /** 落位起始缩放：0.88 刚好看出「贴上来」，再小就像弹窗了。 */
 private const val SLOT_SCALE_FROM = 0.88f
+
+/** Ban 位方框边长：与网页版一致，整行高度不再被 Ban 位撑开。 */
+private val BAN_CELL_SIZE = 36.dp
+
+/** Ban 叉号：20dp 见方、2.5dp 线宽。 */
+private val BAN_CROSS_SIZE = 20.dp
+private val BAN_CROSS_STROKE = 2.5.dp
+
+/** 被 Ban 头像的压暗程度：灰阶之后再压一层，红色叉号才能跳出来。 */
+private const val BAN_DIM_ALPHA = 0.65f
+
+/** 被 Ban 头像的去色滤镜（饱和度归零）。 */
+private val BanGrayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
 @StringRes
 internal fun BrawlerClass.labelRes(): Int = when (this) {
@@ -187,10 +207,39 @@ internal fun PickOrderChip(pickOrder: PickOrder, modifier: Modifier = Modifier) 
 }
 
 /**
+ * Ban 叉号：两条 45° 对角线。
+ *
+ * 不用 `Icons.Rounded.Close`——那个图标的字形只占 24dp 视口的 ~13dp，
+ * 放到 20dp 时真正画出来的叉只有 11dp，在 36dp 方框里细得像划痕。
+ * 这里按需求给定的 20dp 见方、2.5dp 线宽直接画，灰阶头像上才够醒目。
+ */
+@Composable
+private fun BanCross(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(BAN_CROSS_SIZE)) {
+        val stroke = BAN_CROSS_STROKE.toPx()
+        val inset = stroke / 2f
+        drawLine(
+            color = SemanticColors.BanCross,
+            start = Offset(inset, inset),
+            end = Offset(size.width - inset, size.height - inset),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+        drawLine(
+            color = SemanticColors.BanCross,
+            start = Offset(size.width - inset, inset),
+            end = Offset(inset, size.height - inset),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
+/**
  * 单个 Ban 格。三种形态：
  * - 空槽 → 显示全局序号（按归属方着色）
  * - 空 Ban → 中性 `Ø` 占位
- * - 有英雄 → 头像降透明 + 红叉
+ * - 有英雄 → 头像去色压暗 + 红色叉号
  */
 @Composable
 internal fun BanCell(
@@ -205,7 +254,7 @@ internal fun BanCell(
     val side = if (index < 3) DraftSide.ALLY else DraftSide.ENEMY
     val blank = value == EMPTY_BAN
     val filled = value != null && value != EMPTY_BAN && brawler != null
-    val shape = RoundedCornerShape(4.dp)
+    val shape = RoundedCornerShape(6.dp)
 
     // 激活态的描边不是「换一根线」：颜色与粗细一起过渡。直接 if 切换会在
     // 1dp ↔ 2dp 之间硬跳一帧，整格看起来像被挤了一下。
@@ -226,7 +275,7 @@ internal fun BanCell(
 
     Box(
         modifier = modifier
-            .aspectRatio(1f)
+            .size(BAN_CELL_SIZE)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .border(BorderStroke(borderWidth, borderColor), shape)
@@ -263,24 +312,12 @@ internal fun BanCell(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(1.dp)
-                            .alpha(0.45f),
-                        shape = RoundedCornerShape(3.dp),
+                            .alpha(BAN_DIM_ALPHA),
+                        shape = RoundedCornerShape(5.dp),
+                        colorFilter = BanGrayscale,
                     )
-                    // 红叉：两条对角线，宽度 70%
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.7f)
-                            .height(1.5.dp)
-                            .background(TeamColors.Enemy)
-                            .then(Modifier.rotateDeg(45f)),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.7f)
-                            .height(1.5.dp)
-                            .background(TeamColors.Enemy)
-                            .then(Modifier.rotateDeg(-45f)),
-                    )
+                    // 红叉：压在灰阶头像正中，比原来两根细横线更像「判出局」
+                    BanCross()
                 }
             } else {
                 Text(
@@ -300,9 +337,6 @@ internal fun BanCell(
         }
     }
 }
-
-/** 顺时针旋转的轻量修饰符（只用于 Ban 格的叉线）。 */
-private fun Modifier.rotateDeg(degrees: Float): Modifier = this.rotate(degrees)
 
 /**
  * 单个选人槽位。
@@ -520,6 +554,9 @@ private fun SlotPortrait(
  *
  * 左侧竖条 = 该候选对「当前对方已选英雄」的逐一克制关系，
  * 自上而下对应对方第 1/2/3 个槽位；对方还没亮牌时是中性灰。
+ *
+ * [dense] 给 5 列稀有度池用：格子更窄，名称与分数放大到 11sp 才看得清；
+ * 4 列推荐区保持原字号。
  */
 @Composable
 internal fun BrawlerTile(
@@ -531,6 +568,7 @@ internal fun BrawlerTile(
     bannedElsewhere: Boolean,
     blocked: Boolean,
     width: Dp,
+    dense: Boolean = false,
     onPick: () -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
@@ -627,8 +665,8 @@ internal fun BrawlerTile(
 
         Text(
             text = name,
-            fontSize = 9.sp,
-            lineHeight = 12.sp,
+            fontSize = if (dense) 11.sp else 9.sp,
+            lineHeight = if (dense) 14.sp else 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
@@ -644,8 +682,8 @@ internal fun BrawlerTile(
         ) {
             Text(
                 text = if (candidate.hasData) formatScore(candidate.mapScore) else "—",
-                fontSize = 10.sp,
-                lineHeight = 12.sp,
+                fontSize = if (dense) 11.sp else 10.sp,
+                lineHeight = if (dense) 14.sp else 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (candidate.hasData) {
                     SemanticColors.scoreColor(candidate.mapScore, isDark)
@@ -658,7 +696,7 @@ internal fun BrawlerTile(
     }
 }
 
-/** 稀有度分区标题：色点 + 名称 + 数量。 */
+/** 稀有度分区标题：色点 + 名称 + 数量。左右内距由外层稀有度卡片提供。 */
 @Composable
 internal fun PoolSectionHeader(
     title: String,
@@ -669,7 +707,7 @@ internal fun PoolSectionHeader(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 6.dp),
+            .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
@@ -762,7 +800,11 @@ internal fun DraftFilterSection(
 }
 
 /**
- * 六手选完后的收尾块：一句标题 + 一句提示 + 一个「记录本局战绩」按钮。
+ * 六手选完后的收尾块：一句标题 + 一句提示 + 一对并排操作。
+ *
+ * 「先存阵容」只落一条待补录记录（地图 / 先手方 / Ban / 双方阵容），比分与战绩回
+ * 「战绩」页补；「记录战绩」才打开整页录入。两个按钮一左一右同级，先存阵容走
+ * `secondaryContainer`，记录战绩走 `primaryContainer`，默认蓝种子下分别是浅蓝与浅主色。
  *
  * 这里**不做任何复盘评级**。复盘（9 档表现评级）依赖赛后 K/D/伤害这类数据，
  * 刚选完人根本无从谈起——草稿阶段的均分与槽位上的本图静态基础分也不是同一口径，
@@ -771,6 +813,7 @@ internal fun DraftFilterSection(
 @Composable
 internal fun DraftCompleteBlock(
     recorded: Boolean,
+    onStage: () -> Unit,
     onRecord: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -794,27 +837,66 @@ internal fun DraftCompleteBlock(
 
         Spacer(Modifier.height(14.dp))
 
-        FilledTonalButton(
-            onClick = onRecord,
+        Row(
             modifier = Modifier
-                .widthIn(max = 260.dp)
+                .widthIn(max = 320.dp)
                 .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(
-                imageVector = Icons.Rounded.FactCheck,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                stringResource(
-                    if (recorded) R.string.draft_recorded_cta else R.string.draft_record_cta,
+            FilledTonalButton(
+                onClick = onStage,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp),
+                shape = CircleShape,
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 ),
-            )
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.BookmarkAdd,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(R.string.draft_stage_cta),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Button(
+                onClick = onRecord,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(46.dp),
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                ),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.FactCheck,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = stringResource(
+                        if (recorded) R.string.draft_recorded_cta else R.string.draft_record_cta,
+                    ),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
 
 /** 判断当前配色是否深色：主题背景亮度低于中值即视为深色。 */
-private fun Color.luminanceIsDark(): Boolean =
+internal fun Color.luminanceIsDark(): Boolean =
     (0.299f * red + 0.587f * green + 0.114f * blue) < 0.5f

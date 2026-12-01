@@ -1,7 +1,5 @@
 package com.brawldraft.assistant.ui.screens
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,12 +23,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.brawldraft.assistant.R
-import com.brawldraft.assistant.data.backup.BackupStore
 import com.brawldraft.assistant.data.engine.MetaIndex
 import com.brawldraft.assistant.data.model.BrawlMeta
 import com.brawldraft.assistant.ui.localizedTierLabel
@@ -56,42 +52,12 @@ fun DataSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val meta = index?.meta
-
-    // 导出备份：系统「另存为」，写成功后回一条提示
-    val exportBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/json"),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val written = runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { stream ->
-                stream.write(buildBackupJson().toByteArray(Charsets.UTF_8))
-            } ?: error("无法打开目标文件")
-        }.isSuccess
-        onBackupMessage(
-            context.getString(
-                if (written) R.string.backup_exported else R.string.backup_failed,
-            ),
-        )
-    }
-
-    // 导入备份：只读文件内容，校验与落盘交给上层（先校验再写，坏文件不碰现有数据）
-    val importBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
-        val text = runCatching {
-            context.contentResolver.openInputStream(uri)?.use { stream ->
-                stream.readBytes().toString(Charsets.UTF_8)
-            }
-        }.getOrNull()
-        if (text == null) {
-            onBackupMessage(context.getString(R.string.backup_failed))
-        } else {
-            onImportBackupText(text)
-        }
-    }
+    val backupActions = rememberBackupActions(
+        buildBackupJson = buildBackupJson,
+        onImportBackupText = onImportBackupText,
+        onBackupMessage = onBackupMessage,
+    )
 
     SettingsPage(
         title = stringResource(R.string.settings_data),
@@ -110,14 +76,12 @@ fun DataSettingsScreen(
             nav(
                 icon = Icons.Rounded.UploadFile,
                 title = stringResource(R.string.settings_backup_export),
-                onClick = { exportBackupLauncher.launch(BackupStore.fileName()) },
+                onClick = backupActions.export,
             )
             nav(
                 icon = Icons.Rounded.Download,
                 title = stringResource(R.string.settings_backup_import),
-                onClick = {
-                    importBackupLauncher.launch(arrayOf("application/json", "text/plain"))
-                },
+                onClick = backupActions.import,
             )
         }
     }

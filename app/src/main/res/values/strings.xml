@@ -19,7 +19,7 @@
     <string name="history_clear_confirm_title">Clear all records?</string>
     <string name="history_clear_confirm_message">This can\'t be undone.</string>
     <string name="history_delete_record">Delete record</string>
-    <string name="history_result_pending">Unmarked</string>
+    <string name="history_result_pending">Pending</string>
     <string name="history_result_win">Win</string>
     <string name="history_result_loss">Loss</string>
 
@@ -58,9 +58,23 @@
     <string name="about_version">Version %1$s</string>
     <string name="about_developer_name">Dhiko</string>
     <string name="about_developer_handle">@Dhik0</string>
-    <string name="about_discord">Discord</string>
+    <string name="about_discord">Discord community</string>
     <string name="about_qq_group">QQ group</string>
     <string name="about_open_failed">No app can open this link</string>
+    <string name="about_group_developer">Developer</string>
+    <string name="about_group_discussion">Community</string>
+    <string name="about_group_app_data">App &amp; data</string>
+    <string name="about_group_project">Project</string>
+    <string name="about_repository">GitHub repository</string>
+    <string name="about_changelog">Changelog</string>
+    <string name="about_citations">Citations</string>
+    <string name="about_citations_sources_title">Data sources</string>
+    <string name="about_citations_sources_body">Brawler, map and match statistics come from the Brawl Draft Core dataset and are synced to a local cache with every release.</string>
+    <string name="about_citations_policy_title">Fan content policy</string>
+    <string name="about_citations_policy_body">ChesStars is unofficial fan content, not affiliated with, endorsed by or sponsored by Supercell. Brawl Stars and all related assets and trademarks belong to Supercell.</string>
+    <string name="about_citations_policy_link">View the Supercell Fan Content Policy</string>
+    <string name="about_citations_oss_title">Open source</string>
+    <string name="about_citations_oss_body">Built with Jetpack Compose and Material 3. Dynamic color is provided by MaterialKolor, while navigation and local storage use Navigation Compose and DataStore. This project\'s own source code is released under GNU GPLv3.</string>
 
     <!-- Settings -->
     <string name="settings_theme">Theme</string>
@@ -128,6 +142,7 @@
     <string name="action_retry">Retry</string>
     <string name="action_reset">Reset</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
     <string name="action_delete">Delete</string>
 
     <!-- Map picker -->
@@ -264,9 +279,11 @@
     <string name="save_healing">Healing</string>
     <string name="save_damage_taken">Taken</string>
     <string name="save_unit_wan">k</string>
-    <string name="save_quick">Save lineup only</string>
     <string name="save_save_and_review">Save and review</string>
-    <string name="save_save_only">Save</string>
+    <string name="save_save_match">Save match</string>
+    <string name="save_score_win">Win</string>
+    <string name="save_score_loss">Loss</string>
+    <string name="save_stats_optional">Optional</string>
     <string name="save_close">Close</string>
 
     <!-- Review sheet -->
@@ -308,8 +325,10 @@
     <string name="history_enemy_tag">Enemy</string>
     <string name="history_stat_line">K %1$s · D %2$s · DMG %3$s</string>
     <string name="history_bans">Bans</string>
-    <string name="draft_record_cta">Record this match</string>
-    <string name="draft_recorded_cta">Recorded, edit stats</string>
+    <string name="draft_record_cta">Record match</string>
+    <string name="draft_recorded_cta">Edit stats</string>
+    <string name="draft_stage_cta">Save lineup</string>
+    <string name="draft_stage_saved">Lineup saved — add the score in History after the match</string>
     <string name="settings_reveal_interval">Reveal interval</string>
     <string name="history_stat_pending">Pending</string>
 

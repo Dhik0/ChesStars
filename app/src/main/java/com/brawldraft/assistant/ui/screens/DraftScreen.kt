@@ -38,6 +38,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -53,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -94,6 +96,7 @@ import com.brawldraft.assistant.ui.screens.draft.DraftSlot
 import com.brawldraft.assistant.ui.screens.draft.MatchupSheet
 import com.brawldraft.assistant.ui.screens.draft.PoolSectionHeader
 import com.brawldraft.assistant.ui.screens.draft.SlotCell
+import com.brawldraft.assistant.ui.screens.draft.luminanceIsDark
 import com.brawldraft.assistant.ui.screens.draft.sideColor
 import com.brawldraft.assistant.ui.screens.draft.toMatchRecord
 import com.brawldraft.assistant.ui.screens.history.MatchSaveSheet
@@ -102,6 +105,10 @@ import java.util.Locale
 
 /** 底部操作台与推荐卡的高度补间时长。与槽位微交互同一档节奏，不超过 250ms。 */
 private const val OPERATING_BAR_RESIZE_MS = 220
+
+/** Ban 行节奏：组内槽位间距 / 分割线两侧留白。 */
+private val BAN_CELL_GAP = 4.dp
+private val BAN_GROUP_GAP = 8.dp
 
 /**
  * BP 选人界面。
@@ -127,6 +134,7 @@ fun DraftScreen(
     onOpenMapPicker: () -> Unit,
     onPlayReviewSfx: (GradeTier) -> Unit,
     onSaveMatch: (MatchRecord) -> Unit,
+    onShowMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val languageTag = currentLanguageTag(settings.language)
@@ -140,6 +148,9 @@ fun DraftScreen(
 
     var recordedSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var saveSheetOpen by rememberSaveable { mutableStateOf(false) }
+
+    /** 暂存成功的提示语：走应用级 Snackbar，不额外占一块常驻区域。 */
+    val stagedHint = stringResource(R.string.draft_stage_saved)
 
     /** 全量候选（Ban 阶段是 Ban 推荐，Pick 阶段是 Pick 推荐）。 */
     val candidates = remember(index, context) {
@@ -183,10 +194,12 @@ fun DraftScreen(
     PageSurface(modifier = modifier, elevated = true) {
         Column(modifier = Modifier.fillMaxSize()) {
             BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                // 4 列网格：扣掉左右 12dp 内距与 3 道 4dp 间隙
-                val tileWidth: Dp = (maxWidth - 24.dp - 12.dp) / 4
-                // 顶部推荐卡还多一层 8dp 内距，格子要再窄一点，否则最后一张会被卡片圆角裁掉
+                // 5 列网格：扣掉稀有度卡片左右外距 24dp、卡片内距 20dp 与 4 道 6dp 间隙
+                val tileWidth: Dp = (maxWidth - 24.dp - 20.dp - 24.dp) / 5
+                // 顶部推荐卡仍是 4 列，且多一层 8dp 内距，格子要再窄一点，否则最后一张会被卡片圆角裁掉
                 val topTileWidth: Dp = (maxWidth - 24.dp - 16.dp - 12.dp) / 4
+                // 稀有度色是「按深底挑的高饱和色」，浅色主题要先压深再用（见 SemanticColors.forSurface）
+                val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
                 // 顶部没有 TopAppBar 了，状态栏高度改由列表首项的内距让出来；
                 // 放在 contentPadding 里意味着往下滑时地图卡会滚到状态栏下方，不额外占高度。
                 val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -222,6 +235,12 @@ fun DraftScreen(
                             ) {
                                 DraftCompleteBlock(
                                     recorded = savedRecord != null,
+                                    onStage = {
+                                        // 一键暂存：只落阵容，比分与战绩留空 → 战绩页显示「待补录」。
+                                        // 同 id 重发只更新阵容，仓库层不会抹掉已补录的数据。
+                                        onSaveMatch(session.toMatchRecord(existing = savedRecord))
+                                        onShowMessage(stagedHint)
+                                    },
                                     onRecord = { saveSheetOpen = true },
                                 )
                             }
@@ -295,35 +314,52 @@ fun DraftScreen(
                         }
 
                         pool.sections.forEach { section ->
+                            // 一个稀有度 = 一个圆角卡片：标题行与 4 列网格同处一块底色，
+                            // 对齐网页版「按稀有度分组」的视觉层次。
+                            val rarityColor = SemanticColors.forSurface(
+                                color = SemanticColors.rarity(section.rarity),
+                                isDark = isDark,
+                            )
                             item(key = "sec-${section.rarity.name}") {
-                                PoolSectionHeader(
-                                    title = stringResource(section.rarity.labelRes),
-                                    color = SemanticColors.rarity(section.rarity),
-                                    count = section.items.size,
-                                )
-                            }
-                            item(key = "grid-${section.rarity.name}") {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = rarityColor.copy(alpha = 0.08f),
+                                    ),
+                                    border = BorderStroke(1.dp, rarityColor.copy(alpha = 0.24f)),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                 ) {
-                                    section.items.chunked(4).forEach { row ->
-                                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            row.forEach { candidate ->
-                                                BrawlerTile(
-                                                    candidate = candidate,
-                                                    rank = ranks[candidate.id] ?: 0,
-                                                    brawler = index.brawlerById[candidate.id],
-                                                    lights = counterLights(index, state.mapName, state.mode, candidate.id, opponentsOf(state, state.active.kind)),
-                                                    languageTag = languageTag,
-                                                    bannedElsewhere = false,
-                                                    blocked = false,
-                                                    width = tileWidth,
-                                                    onPick = { placeCandidate(session, candidate) },
-                                                    onLongPress = { matchupId = candidate.id },
-                                                )
+                                    Column(modifier = Modifier.padding(10.dp)) {
+                                        PoolSectionHeader(
+                                            title = stringResource(section.rarity.labelRes),
+                                            color = rarityColor,
+                                            count = section.items.size,
+                                        )
+                                        // 卡片内部用常规 Column + Row 铺 5 列，不嵌套 LazyVerticalGrid
+                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            section.items.chunked(5).forEach { row ->
+                                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    row.forEach { candidate ->
+                                                        BrawlerTile(
+                                                            candidate = candidate,
+                                                            rank = ranks[candidate.id] ?: 0,
+                                                            brawler = index.brawlerById[candidate.id],
+                                                            lights = counterLights(index, state.mapName, state.mode, candidate.id, opponentsOf(state, state.active.kind)),
+                                                            languageTag = languageTag,
+                                                            bannedElsewhere = false,
+                                                            blocked = false,
+                                                            width = tileWidth,
+                                                            dense = true,
+                                                            onPick = { placeCandidate(session, candidate) },
+                                                            onLongPress = { matchupId = candidate.id },
+                                                        )
+                                                    }
+                                                    repeat(5 - row.size) { Spacer(Modifier.width(tileWidth)) }
+                                                }
                                             }
-                                            repeat(4 - row.size) { Spacer(Modifier.width(tileWidth)) }
                                         }
                                     }
                                 }
@@ -756,63 +792,71 @@ private fun DraftBoardBar(
             .animateContentSize(
                 animationSpec = tween(OPERATING_BAR_RESIZE_MS, easing = FastOutSlowInEasing),
             )
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(horizontal = 8.dp, vertical = 6.dp),
+            .background(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
-        if (state.firstPick == null) {
-            FirstPickPrompt(onChoose = { side -> session.setFirstPick(side) })
-            return@Column
-        }
-
-        BanRow(
-            session = session,
-            index = index,
-            languageTag = languageTag,
-            onOpenBreakdown = onOpenBreakdown,
+        // 底板与上方英雄池之间补一道细分割线：surfaceContainerLow 与 background
+        // 的明度差在纯黑主题下几乎为零，只靠底色分不出层级。
+        HorizontalDivider(
+            thickness = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant,
         )
 
-        Spacer(Modifier.height(6.dp))
-
-        SlotColumns(
-            session = session,
-            index = index,
-            languageTag = languageTag,
-            pickNumbers = pickNumbers,
-            onOpenMatchup = onOpenMatchup,
-        )
-
-        Spacer(Modifier.height(6.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = { session.undo() },
-                enabled = session.canUndo,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(38.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.Undo,
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.draft_undo))
+        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            if (state.firstPick == null) {
+                FirstPickPrompt(onChoose = { side -> session.setFirstPick(side) })
+                return@Column
             }
-            OutlinedButton(
-                onClick = { session.reset() },
-                enabled = banCount(state) > 0 || state.ally.isNotEmpty() || state.enemy.isNotEmpty(),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(38.dp),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.RestartAlt,
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.action_reset))
+
+            BanRow(
+                session = session,
+                index = index,
+                languageTag = languageTag,
+                onOpenBreakdown = onOpenBreakdown,
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            SlotColumns(
+                session = session,
+                index = index,
+                languageTag = languageTag,
+                pickNumbers = pickNumbers,
+                onOpenMatchup = onOpenMatchup,
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(
+                    onClick = { session.undo() },
+                    enabled = session.canUndo,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.Undo,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.draft_undo))
+                }
+                OutlinedButton(
+                    onClick = { session.reset() },
+                    enabled = banCount(state) > 0 || state.ally.isNotEmpty() || state.enemy.isNotEmpty(),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.RestartAlt,
+                        contentDescription = null,
+                        modifier = Modifier.size(15.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_reset))
+                }
             }
         }
     }
@@ -821,6 +865,8 @@ private fun DraftBoardBar(
 /** 前置态：还没选先手方。两个等宽大按钮，蓝=己方先选，红=敌方先选。 */
 @Composable
 private fun FirstPickPrompt(onChoose: (DraftSide) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.surface.luminanceIsDark()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -828,7 +874,12 @@ private fun FirstPickPrompt(onChoose: (DraftSide) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         DraftSide.entries.forEach { side ->
-            val color = sideColor(side)
+            val accent = sideColor(side)
+            // 同色系三层：柔和同色底 + 1.5dp 高饱和实线描边 + 高对比文字。
+            // 深色主题下 #3B82F6 压在同色柔底上只有 ~2.5:1，文字需往 onSurface
+            // 提亮一档才够 3:1；浅色主题下反过来靠低 alpha 底色保证文字仍是原色相。
+            val container = accent.copy(alpha = if (isDark) 0.22f else 0.12f)
+            val label = if (isDark) lerp(accent, scheme.onSurface, 0.32f) else accent
             FilledTonalButton(
                 onClick = { onChoose(side) },
                 modifier = Modifier
@@ -836,9 +887,10 @@ private fun FirstPickPrompt(onChoose: (DraftSide) -> Unit) {
                     .height(96.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = color.copy(alpha = 0.16f),
-                    contentColor = color,
+                    containerColor = container,
+                    contentColor = label,
                 ),
+                border = BorderStroke(1.5.dp, accent),
             ) {
                 Text(
                     text = stringResource(
@@ -864,38 +916,44 @@ private fun BanRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         for (group in 0 until 2) {
             if (group > 0) {
+                // 分割线两侧各留 8dp：贴着方框会看起来像方框的一部分
+                Spacer(Modifier.width(BAN_GROUP_GAP))
                 Box(
                     modifier = Modifier
                         .width(1.dp)
                         .height(20.dp)
                         .background(MaterialTheme.colorScheme.outlineVariant),
                 )
+                Spacer(Modifier.width(BAN_GROUP_GAP))
             }
-            for (k in 0 until 3) {
-                val slotIndex = group * 3 + k
-                val value = session.bannedAt(slotIndex)
-                val brawler = value?.takeIf { it > 0 }?.let { index.brawlerById[it] }
-                BanCell(
-                    index = slotIndex,
-                    value = value,
-                    brawler = brawler,
-                    active = state.active.kind == ActiveKind.BAN && state.active.index == slotIndex,
-                    onClick = {
-                        if (value == null) {
-                            session.activate(ActiveSlot(ActiveKind.BAN, slotIndex))
-                        } else {
-                            session.clear(ActiveSlot(ActiveKind.BAN, slotIndex))
-                        }
-                    },
-                    onLongClick = { brawler?.let { onOpenBreakdown(it.id) } },
-                    modifier = Modifier.weight(1f),
-                )
+            Row(horizontalArrangement = Arrangement.spacedBy(BAN_CELL_GAP)) {
+                for (k in 0 until 3) {
+                    val slotIndex = group * 3 + k
+                    val value = session.bannedAt(slotIndex)
+                    val brawler = value?.takeIf { it > 0 }?.let { index.brawlerById[it] }
+                    BanCell(
+                        index = slotIndex,
+                        value = value,
+                        brawler = brawler,
+                        active = state.active.kind == ActiveKind.BAN && state.active.index == slotIndex,
+                        onClick = {
+                            if (value == null) {
+                                session.activate(ActiveSlot(ActiveKind.BAN, slotIndex))
+                            } else {
+                                session.clear(ActiveSlot(ActiveKind.BAN, slotIndex))
+                            }
+                        },
+                        onLongClick = { brawler?.let { onOpenBreakdown(it.id) } },
+                    )
+                }
             }
         }
+
+        // Ban 位改成固定边长后右侧会空出一截：整块交给标签，顺带拉开呼吸感
+        Spacer(Modifier.weight(1f))
 
         AssistChip(
             onClick = {

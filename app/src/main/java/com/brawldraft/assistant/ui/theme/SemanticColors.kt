@@ -67,6 +67,14 @@ object SemanticColors {
     val Gold = Color(0xFFFCD34D)
 
     /**
+     * Ban 位叉号色。
+     *
+     * 比阵营红（`TeamColors.Enemy`）更深一档：叉号压在灰阶头像上，需要靠明度差
+     * 而不是饱和度来保证可读，浅色主题下也不会糊成一片粉。
+     */
+    val BanCross = Color(0xFFE53935)
+
+    /**
      * 评级配色，对齐 Chess.com 的记谱习惯。
      *
      * 9 档全覆盖：`📖 谱着` 走棕，`× 错失良机` 走浅红——这两档只在赛后复盘出现，

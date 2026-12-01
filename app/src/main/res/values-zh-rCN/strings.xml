@@ -19,7 +19,7 @@
     <string name="history_clear_confirm_title">清空全部战绩？</string>
     <string name="history_clear_confirm_message">此操作不可撤销。</string>
     <string name="history_delete_record">删除记录</string>
-    <string name="history_result_pending">未标记</string>
+    <string name="history_result_pending">待补录</string>
     <string name="history_result_win">胜利</string>
     <string name="history_result_loss">失败</string>
 
@@ -61,6 +61,20 @@
     <string name="about_discord">Discord 社区</string>
     <string name="about_qq_group">QQ 交流群</string>
     <string name="about_open_failed">没有可打开该链接的应用</string>
+    <string name="about_group_developer">开发者</string>
+    <string name="about_group_discussion">讨论</string>
+    <string name="about_group_app_data">应用与数据</string>
+    <string name="about_group_project">项目</string>
+    <string name="about_repository">GitHub 开源仓库</string>
+    <string name="about_changelog">更新日志</string>
+    <string name="about_citations">引用</string>
+    <string name="about_citations_sources_title">数据来源</string>
+    <string name="about_citations_sources_body">英雄、地图与对局统计来自 Brawl Draft Core 数据集，随版本更新同步到本地缓存。</string>
+    <string name="about_citations_policy_title">粉丝内容政策</string>
+    <string name="about_citations_policy_body">ChesStars 是非官方粉丝作品，与 Supercell 无隶属关系，也未获其认可或赞助。荒野乱斗及相关素材、商标归 Supercell 所有。</string>
+    <string name="about_citations_policy_link">查看 Supercell 粉丝内容政策</string>
+    <string name="about_citations_oss_title">开源组件</string>
+    <string name="about_citations_oss_body">界面基于 Jetpack Compose 与 Material 3 构建，动态取色由 MaterialKolor 提供，导航与本地存储使用 Navigation Compose 与 DataStore。本项目源代码依 GNU GPLv3 开源。</string>
 
     <!-- 设置 -->
     <string name="settings_theme">主题设置</string>
@@ -128,6 +142,7 @@
     <string name="action_retry">重试</string>
     <string name="action_reset">重置</string>
     <string name="action_cancel">取消</string>
+    <string name="action_close">关闭</string>
     <string name="action_delete">删除</string>
 
     <!-- 选择地图 -->
@@ -264,9 +279,11 @@
     <string name="save_healing">治疗量</string>
     <string name="save_damage_taken">承受伤害</string>
     <string name="save_unit_wan">万</string>
-    <string name="save_quick">仅存阵容</string>
     <string name="save_save_and_review">保存并复盘</string>
-    <string name="save_save_only">保存</string>
+    <string name="save_save_match">保存战绩</string>
+    <string name="save_score_win">胜</string>
+    <string name="save_score_loss">负</string>
+    <string name="save_stats_optional">选填</string>
     <string name="save_close">关闭</string>
 
     <!-- 复盘浮层 -->
@@ -308,8 +325,10 @@
     <string name="history_enemy_tag">敌</string>
     <string name="history_stat_line">K %1$s · D %2$s · DMG %3$s</string>
     <string name="history_bans">Ban</string>
-    <string name="draft_record_cta">记录本局战绩</string>
-    <string name="draft_recorded_cta">已记录 · 编辑战绩</string>
+    <string name="draft_record_cta">记录战绩</string>
+    <string name="draft_recorded_cta">编辑战绩</string>
+    <string name="draft_stage_cta">先存阵容</string>
+    <string name="draft_stage_saved">已暂存阵容，打完可到「战绩」补录比分</string>
     <string name="settings_reveal_interval">得分展示间隔</string>
     <string name="history_stat_pending">待补录</string>
 

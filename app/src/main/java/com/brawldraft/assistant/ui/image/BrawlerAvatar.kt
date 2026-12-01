@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
@@ -79,6 +80,7 @@ fun BrawlerAvatar(
     shape: Shape = CircleShape,
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
+    colorFilter: ColorFilter? = null,
 ) {
     val context = LocalContext.current
     var image by remember(avatarAsset) {
@@ -105,6 +107,7 @@ fun BrawlerAvatar(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = contentScale,
                 alignment = alignment,
+                colorFilter = colorFilter,
             )
         } else {
             Icon(

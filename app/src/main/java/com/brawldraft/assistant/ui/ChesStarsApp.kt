@@ -555,6 +555,15 @@ fun ChesStarsApp(
                             TopLevelDestination.About -> AboutScreen(
                                 currentVersion = currentVersion,
                                 checkingUpdate = checkingUpdate,
+                                buildBackupJson = {
+                                    BackupStore.build(
+                                        records = records,
+                                        prefs = BackupStore.fromSettings(settings),
+                                        appVersion = currentVersion,
+                                    )
+                                },
+                                onImportBackupText = ::handleImportBackup,
+                                onBackupMessage = showMessage,
                                 onCheckUpdate = onCheckUpdate,
                             )
                         }
@@ -581,6 +590,7 @@ fun ChesStarsApp(
                         },
                         onPlayReviewSfx = onPlayReviewSfx,
                         onSaveMatch = onSaveMatch,
+                        onShowMessage = showMessage,
                     )
                 }
             }
