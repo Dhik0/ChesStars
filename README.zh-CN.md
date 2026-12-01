@@ -9,7 +9,8 @@
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#从源码构建)
 [![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#技术栈)
-[![Status](https://img.shields.io/badge/status-重构开发中-orange?style=flat-square)](#项目状态)
+[![Status](https://img.shields.io/badge/status-开发中-orange?style=flat-square)](#项目状态)
+![Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?color=brightgreen)
 
 </div>
 
