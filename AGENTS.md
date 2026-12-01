@@ -40,3 +40,11 @@ ChesStars Android 客户端开发规范。所有贡献者与自动化 Agent 在�
 - 构建命令：`.\gradlew.bat assembleDebug`。
 - **PowerShell 终端命令严禁使用 `&&` 连接**。需要串联时逐条执行，或用 `;` 分隔（`&&` 在 Windows PowerShell 5.1 中会直接解析失败）。
 - 提交前必须保证 `assembleDebug` 通过。
+
+## 6. 本项目私有强制约束（优先于通用技能）
+
+- **功能范围**：严禁脑补功能，严格按需求修改明确指定的页面与控件；严禁擅自新增未提及的设置项、筛选条件、底部弹窗或数据字段。删除功能时，必须同步清理相关 DataStore 字段、参数传递链及三套 `strings.xml` 中对应文案。
+- **动态取色与令牌**：项目已集成 MaterialKolor。所有颜色必须从 `MaterialTheme.colorScheme` 获取，禁止硬编码 `Color(0xFF...)`；主卡片统一使用 `RoundedCornerShape(24.dp)`，主按钮与标签统一使用 `CircleShape`；动态变化的数字必须设置 `fontFeatureSettings = "tnum"`。
+- **异步状态管理**：绑定异步 DataStore 的连续交互控件（尤其是 `Slider`）禁止直接将持久化流传入 `value`。必须在组件内部通过 `remember(currentValue) { mutableFloatStateOf(currentValue) }` 接管实时交互值，仅在 `onValueChangeFinished` 中写入持久化。
+- **动效**：过渡动画时长严格控制在 150ms～250ms；底部主 Tab 使用 `HorizontalPager` 支持左右滑动切换；二级页面进出使用横向共享轴位移；列表项增删使用 `Modifier.animateItem()`。
+- 以上项目私有约束与通用技能或建议冲突时，以本节为准；通用技能不得触发未被需求要求的构建配置、主题、依赖、页面结构或规则文件变更，也不得新增未要求的功能、设置与数据。

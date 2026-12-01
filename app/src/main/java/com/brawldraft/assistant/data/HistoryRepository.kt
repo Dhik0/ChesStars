@@ -9,8 +9,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.brawldraft.assistant.data.history.HistoryCodec
 import com.brawldraft.assistant.data.model.MatchRecord
 import com.brawldraft.assistant.data.model.MatchResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -33,6 +35,7 @@ class HistoryRepository(private val dataStore: DataStore<Preferences>) {
             if (throwable is IOException) emit(emptyPreferences()) else throw throwable
         }
         .map { preferences -> HistoryCodec.decode(preferences[HistoryKey]) }
+        .flowOn(Dispatchers.Default)
 
     /**
      * 按 [MatchRecord.id] 幂等写入：同 id 已存在时用新内容覆盖，但**不会**把用户

@@ -42,9 +42,8 @@ import com.brawldraft.assistant.ui.ProvideAppLocale
 import com.brawldraft.assistant.ui.theme.ChesStarsTheme
 import com.brawldraft.assistant.ui.theme.resolveIsDark
 import com.brawldraft.assistant.ui.withAppLanguage
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 class MainActivity : ComponentActivity() {
 
@@ -53,13 +52,10 @@ class MainActivity : ComponentActivity() {
     private val historyRepository by lazy { HistoryRepository.create(this) }
 
     /**
-     * 冷启动时先按已保存的语言包装 Context，避免首帧出现系统语言再切换。
+     * 语言偏好通过同步缓存读取，避免 attachBaseContext 阻塞等待 DataStore。
      */
     override fun attachBaseContext(newBase: Context) {
-        val language = runCatching {
-            runBlocking { SettingsRepository.create(newBase).settings.first().language }
-        }.getOrDefault(AppLanguage.System)
-        super.attachBaseContext(newBase.withAppLanguage(language))
+        super.attachBaseContext(newBase.withAppLanguage(AppLanguageCache.read(newBase)))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,7 +63,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current
-            val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
+            val settingsFlow = remember {
+                settingsRepository.settings.onEach { AppLanguageCache.write(applicationContext, it.language) }
+            }
+            val settings by settingsFlow.collectAsState(initial = AppSettings())
             val records by historyRepository.records.collectAsState(initial = emptyList())
             val isDark = settings.themeMode.resolveIsDark(isSystemInDarkTheme())
 
@@ -288,5 +287,26 @@ private fun Context.openUrl(url: String) {
         startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         Toast.makeText(this, getString(R.string.about_open_failed), Toast.LENGTH_SHORT).show()
+    }
+}
+
+/** attachBaseContext 同步读取的轻量语言缓存；首次读取 DataStore 后同步填充。 */
+private object AppLanguageCache {
+    private const val PREFERENCES_NAME = "chesstars_language_cache"
+    private const val LANGUAGE_KEY = "language"
+
+    fun read(context: Context): AppLanguage {
+        val name = context.applicationContext
+            .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+            .getString(LANGUAGE_KEY, null)
+        return AppLanguage.entries.firstOrNull { it.name == name } ?: AppLanguage.System
+    }
+
+    fun write(context: Context, language: AppLanguage) {
+        context.applicationContext
+            .getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(LANGUAGE_KEY, language.name)
+            .apply()
     }
 }

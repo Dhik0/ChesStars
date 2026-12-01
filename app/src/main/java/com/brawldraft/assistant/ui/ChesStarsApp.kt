@@ -22,6 +22,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -54,8 +56,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -95,14 +95,8 @@ import kotlinx.coroutines.launch
 /** 双击退出的时间窗：首次返回后这段时间内再按一次才真正退出。 */
 private const val EXIT_CONFIRM_WINDOW_MS = 2000L
 
-/**
- * 一级 Tab 之间切换的交叉淡入淡出时长。
- *
- * 底部导航是平级跳转，不该有任何位移：只做轻微淡入淡出，退场比入场再快 40ms，
- * 两个页面重叠的时间足够短，切换不会出现「两层都半透明」的糊影。
- */
-private const val TAB_FADE_IN_MS = 180
-private const val TAB_FADE_OUT_MS = 140
+/** 主界面路由；四个一级 Tab 由其内部的 HorizontalPager 承载。 */
+private const val MAIN_ROUTE = "main"
 
 /**
  * 二级页进出的共享轴时长：入场 220ms / 退场 180ms。
@@ -173,20 +167,8 @@ private val PredictiveBackEasing = Easing { fraction ->
  */
 private const val PREDICTIVE_POP_ALPHA = 0.85f
 
-/** 一级 Tab 路由集合；不在此列的路由都视为有层级关系的二级页。 */
-private val TabRoutes: Set<String> = TopLevelDestination.entries.map { it.route }.toSet()
-
-/** 该页面是不是推入式二级页（`settings` 下的各页、`draft/board`）。 */
-private fun NavBackStackEntry.isSecondaryPage(): Boolean =
-    destination.route?.let { it !in TabRoutes } ?: true
-
-/**
- * 当前停留的路由是否正把 [ownRoute] 压在下面。
- *
- * 只有「上层是二级页」才算覆盖：一级 Tab 之间是交叉淡入，两边都不该被压暗。
- */
-private fun isCoveredBySecondary(currentRoute: String?, ownRoute: String): Boolean =
-    currentRoute != null && currentRoute != ownRoute && currentRoute !in TabRoutes
+/** 除主界面容器外的路由均为推入式二级页。 */
+private fun NavBackStackEntry.isSecondaryPage(): Boolean = destination.route != MAIN_ROUTE
 
 /**
  * 底层页面效果层：被上层页面覆盖时做高斯模糊 + 压暗。
@@ -195,8 +177,7 @@ private fun isCoveredBySecondary(currentRoute: String?, ownRoute: String): Boole
  * 预测性返回的手势会 seek 这条 Transition 的播放进度，子动画因此跟着手指走——
  * 拖到一半时模糊与蒙版也刚好走到一半，松手回退时再一起退回去。
  *
- * [covered] 只用来排除一级 Tab 之间的交叉淡入：那是平级切换，不该把正在退场的
- * 页面糊掉再压暗。
+ * [covered] 只在主界面被二级页覆盖时启用；一级 Tab 的左右切换由 HorizontalPager 处理。
  */
 @Composable
 private fun CoveredPageLayer(
@@ -299,6 +280,7 @@ fun ChesStarsApp(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    val pagerState = rememberPagerState(pageCount = { TopLevelDestination.entries.size })
 
     // BP 进度挂在应用层：退到选图页再进来不会丢，旋转屏幕也不会丢
     val draftSession = rememberSaveable(saver = DraftSessionSaver) { DraftSession() }
@@ -319,24 +301,30 @@ fun ChesStarsApp(
     }
     var lastBackAt by rememberSaveable { mutableLongStateOf(0L) }
 
-    val currentTab = resolveTab(currentRoute)
-    val showBottomBar = currentTab != null
+    val currentTab = TopLevelDestination.entries.getOrNull(pagerState.targetPage)
+        ?: TopLevelDestination.Draft
+    val showBottomBar = currentRoute == MAIN_ROUTE
 
     /** 「过渡动画」开关：关掉时所有页面切换都不做位移与淡入淡出。 */
     val motionEnabled = settings.animationsEnabled
 
+    /** 切到指定一级 Tab；关掉「过渡动画」时直接落位，不走滚动动画。 */
+    fun goToTab(index: Int) {
+        scope.launch {
+            if (motionEnabled) pagerState.animateScrollToPage(index) else pagerState.scrollToPage(index)
+        }
+    }
+
     // 非「BP 助手」的一级页 → 返回键先回 BP 助手（二级页由 NavHost 自己弹栈）
     BackHandler(
-        enabled = currentRoute == TopLevelDestination.History.route ||
-            currentRoute == TopLevelDestination.Settings.route ||
-            currentRoute == TopLevelDestination.About.route,
+        enabled = showBottomBar && currentTab != TopLevelDestination.Draft,
     ) {
-        navController.navigateToTab(TopLevelDestination.Draft)
+        goToTab(TopLevelDestination.Draft.ordinal)
     }
 
     // 选图页是最顶层：双击退出，首次只提示
     val activity = LocalContext.current.findActivity()
-    BackHandler(enabled = currentRoute == TopLevelDestination.Draft.route) {
+    BackHandler(enabled = showBottomBar && currentTab == TopLevelDestination.Draft) {
         val now = System.currentTimeMillis()
         if (lastBackAt != 0L && now - lastBackAt <= EXIT_CONFIRM_WINDOW_MS) {
             activity?.finish()
@@ -380,7 +368,7 @@ fun ChesStarsApp(
                         NavigationBarItem(
                             selected = selected,
                             onClick = {
-                                if (!selected) navController.navigateToTab(destination)
+                                if (!selected) goToTab(destination.ordinal)
                             },
                             icon = {
                                 Icon(
@@ -401,10 +389,9 @@ fun ChesStarsApp(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = TopLevelDestination.Draft.route,
+            startDestination = MAIN_ROUTE,
             modifier = Modifier.padding(innerPadding),
-            // 一级 Tab 之间只交叉淡入淡出；跨层级的页面进出走 M3 共享轴 X：
-            // 新旧两页同向平移 1/5 屏宽 + 交叉淡入，全程不缩放、不整页横飞。
+            // 一级 Tab 在主界面的 HorizontalPager 中切换；二级页进出走 M3 共享轴 X。
             enterTransition = {
                 val layered = initialState.isSecondaryPage() || targetState.isSecondaryPage()
                 when {
@@ -415,7 +402,7 @@ fun ChesStarsApp(
                     ) { fullWidth -> fullWidth / SHARED_AXIS_DIVISOR } +
                         fadeIn(tween(PUSH_ENTER_MS, easing = FastOutSlowInEasing))
 
-                    else -> fadeIn(tween(TAB_FADE_IN_MS, easing = FastOutSlowInEasing))
+                    else -> EnterTransition.None
                 }
             },
             exitTransition = {
@@ -429,7 +416,7 @@ fun ChesStarsApp(
                     ) { fullWidth -> -fullWidth / SHARED_AXIS_DIVISOR } +
                         fadeOut(tween(PUSH_EXIT_MS, easing = FastOutSlowInEasing))
 
-                    else -> fadeOut(tween(TAB_FADE_OUT_MS, easing = FastOutSlowInEasing))
+                    else -> ExitTransition.None
                 }
             },
             popEnterTransition = {
@@ -443,7 +430,7 @@ fun ChesStarsApp(
                     ) { fullWidth -> -fullWidth / SHARED_AXIS_DIVISOR } +
                         fadeIn(tween(PUSH_ENTER_MS, easing = FastOutSlowInEasing))
 
-                    else -> fadeIn(tween(TAB_FADE_IN_MS, easing = FastOutSlowInEasing))
+                    else -> EnterTransition.None
                 }
             },
             popExitTransition = {
@@ -457,7 +444,7 @@ fun ChesStarsApp(
                     ) { fullWidth -> fullWidth / SHARED_AXIS_DIVISOR } +
                         fadeOut(tween(PUSH_EXIT_MS, easing = FastOutSlowInEasing))
 
-                    else -> fadeOut(tween(TAB_FADE_OUT_MS, easing = FastOutSlowInEasing))
+                    else -> ExitTransition.None
                 }
             },
             // 预测性返回（边缘侧滑）必须单独给，否则落回 DefaultNavTransitions 的中心缩放。
@@ -473,7 +460,7 @@ fun ChesStarsApp(
                     ) { fullWidth -> fullWidth / SHARED_AXIS_DIVISOR } +
                         fadeOut(tween(PUSH_EXIT_MS, easing = PredictiveBackEasing))
 
-                    else -> fadeOut(tween(TAB_FADE_OUT_MS, easing = PredictiveBackEasing))
+                    else -> ExitTransition.None
                 }
             },
             predictivePopEnterTransition = { _ ->
@@ -491,48 +478,86 @@ fun ChesStarsApp(
                             initialAlpha = PREDICTIVE_POP_ALPHA,
                         )
 
-                    else -> fadeIn(tween(TAB_FADE_IN_MS, easing = PredictiveBackEasing))
+                    else -> EnterTransition.None
                 }
             },
         ) {
-            composable(route = TopLevelDestination.Draft.route) {
-                val index = engineState.index
-                // BP 选人页推上来时，选图页沉到后面：模糊 + 压暗，全程跟手
+            composable(route = MAIN_ROUTE) {
+                // 二级页推入时整组一级 Tab 沉到后面：模糊 + 压暗，全程跟手。
                 CoveredPageLayer(
-                    covered = isCoveredBySecondary(currentRoute, TopLevelDestination.Draft.route),
+                    covered = currentRoute != MAIN_ROUTE,
                     motionEnabled = motionEnabled,
                     transition = transition,
                 ) {
-                    when {
-                        engineState.hasError -> EngineErrorScreen(onRetry = onRetryEngine)
+                    HorizontalPager(
+                        state = pagerState,
+                        modifier = Modifier.fillMaxSize(),
+                        userScrollEnabled = currentRoute == MAIN_ROUTE,
+                    ) { page ->
+                        when (TopLevelDestination.entries[page]) {
+                            TopLevelDestination.Draft -> {
+                                val index = engineState.index
+                                when {
+                                    engineState.hasError -> EngineErrorScreen(onRetry = onRetryEngine)
 
-                        index == null -> EngineLoadingScreen()
+                                    index == null -> EngineLoadingScreen()
 
-                        else -> MapPickerScreen(
-                            index = index,
-                            currentMap = draftSession.state.mapName,
-                            languageTag = currentLanguageTag(settings.language),
-                            onSelect = { map ->
-                                if (draftSession.state.mapName != map.name) {
-                                    draftSession.startNewDraft(map.name, map.mode)
+                                    else -> MapPickerScreen(
+                                        index = index,
+                                        currentMap = draftSession.state.mapName,
+                                        languageTag = currentLanguageTag(settings.language),
+                                        onSelect = { map ->
+                                            if (draftSession.state.mapName != map.name) {
+                                                draftSession.startNewDraft(map.name, map.mode)
+                                            }
+                                            navController.navigate(AppRoutes.DRAFT_BOARD) {
+                                                popUpTo(MAIN_ROUTE) { inclusive = false }
+                                                launchSingleTop = true
+                                            }
+                                        },
+                                        // 已建局才给返回按钮：首屏选图没有「上一页」
+                                        onBack = if (draftSession.state.mapName.isNotBlank()) {
+                                            {
+                                                navController.navigate(AppRoutes.DRAFT_BOARD) {
+                                                    popUpTo(MAIN_ROUTE) { inclusive = false }
+                                                    launchSingleTop = true
+                                                }
+                                            }
+                                        } else {
+                                            null
+                                        },
+                                    )
                                 }
-                                navController.navigate(AppRoutes.DRAFT_BOARD) {
-                                    popUpTo(TopLevelDestination.Draft.route) { inclusive = false }
-                                    launchSingleTop = true
-                                }
-                            },
-                            // 已建局才给返回按钮：首屏选图没有「上一页」
-                            onBack = if (draftSession.state.mapName.isNotBlank()) {
-                                {
-                                    navController.navigate(AppRoutes.DRAFT_BOARD) {
-                                        popUpTo(TopLevelDestination.Draft.route) { inclusive = false }
-                                        launchSingleTop = true
-                                    }
-                                }
-                            } else {
-                                null
-                            },
-                        )
+                            }
+
+                            TopLevelDestination.History -> HistoryScreen(
+                                records = records,
+                                index = engineState.index,
+                                displayMode = settings.historyDisplayMode,
+                                languageTag = currentLanguageTag(settings.language),
+                                revealIntervalMs = (settings.revealInterval * 1000).toInt(),
+                                sfxMuted = settings.reviewSfxMuted,
+                                onToggleSfxMuted = { onReviewSfxMutedChange(!settings.reviewSfxMuted) },
+                                onPlaySfx = onPlayReviewSfx,
+                                onSaveRecord = onSaveMatch,
+                                onDelete = onDeleteMatch,
+                                onClearAll = onClearHistory,
+                            )
+
+                            TopLevelDestination.Settings -> SettingsScreen(
+                                onOpenThemeSettings = { navController.navigate(AppRoutes.THEME_SETTINGS) },
+                                onOpenSoundSettings = { navController.navigate(AppRoutes.SOUND_SETTINGS) },
+                                onOpenGeneralSettings = { navController.navigate(AppRoutes.GENERAL_SETTINGS) },
+                                onOpenReviewSettings = { navController.navigate(AppRoutes.REVIEW_SETTINGS) },
+                                onOpenDataSettings = { navController.navigate(AppRoutes.DATA_SETTINGS) },
+                            )
+
+                            TopLevelDestination.About -> AboutScreen(
+                                currentVersion = currentVersion,
+                                checkingUpdate = checkingUpdate,
+                                onCheckUpdate = onCheckUpdate,
+                            )
+                        }
                     }
                 }
             }
@@ -552,66 +577,10 @@ fun ChesStarsApp(
                         dataDate = dataDate,
                         onBack = { navController.popBackStack() },
                         onOpenMapPicker = {
-                            navController.navigate(TopLevelDestination.Draft.route) {
-                                popUpTo(TopLevelDestination.Draft.route) { inclusive = false }
-                                launchSingleTop = true
-                            }
+                            navController.popBackStack(MAIN_ROUTE, inclusive = false)
                         },
                         onPlayReviewSfx = onPlayReviewSfx,
                         onSaveMatch = onSaveMatch,
-                    )
-                }
-            }
-
-            composable(route = TopLevelDestination.History.route) {
-                CoveredPageLayer(
-                    covered = isCoveredBySecondary(currentRoute, TopLevelDestination.History.route),
-                    motionEnabled = motionEnabled,
-                    transition = transition,
-                ) {
-                    HistoryScreen(
-                        records = records,
-                        index = engineState.index,
-                        displayMode = settings.historyDisplayMode,
-                        languageTag = currentLanguageTag(settings.language),
-                        revealIntervalMs = (settings.revealInterval * 1000).toInt(),
-                        sfxMuted = settings.reviewSfxMuted,
-                        onToggleSfxMuted = { onReviewSfxMutedChange(!settings.reviewSfxMuted) },
-                        onPlaySfx = onPlayReviewSfx,
-                        onSaveRecord = onSaveMatch,
-                        onDelete = onDeleteMatch,
-                        onClearAll = onClearHistory,
-                    )
-                }
-            }
-
-            composable(route = TopLevelDestination.Settings.route) {
-                // 任意设置二级页推上来时，设置主页沉到后面：模糊 + 压暗，全程跟手
-                CoveredPageLayer(
-                    covered = isCoveredBySecondary(currentRoute, TopLevelDestination.Settings.route),
-                    motionEnabled = motionEnabled,
-                    transition = transition,
-                ) {
-                    SettingsScreen(
-                        onOpenThemeSettings = { navController.navigate(AppRoutes.THEME_SETTINGS) },
-                        onOpenSoundSettings = { navController.navigate(AppRoutes.SOUND_SETTINGS) },
-                        onOpenGeneralSettings = { navController.navigate(AppRoutes.GENERAL_SETTINGS) },
-                        onOpenReviewSettings = { navController.navigate(AppRoutes.REVIEW_SETTINGS) },
-                        onOpenDataSettings = { navController.navigate(AppRoutes.DATA_SETTINGS) },
-                    )
-                }
-            }
-
-            composable(route = TopLevelDestination.About.route) {
-                CoveredPageLayer(
-                    covered = isCoveredBySecondary(currentRoute, TopLevelDestination.About.route),
-                    motionEnabled = motionEnabled,
-                    transition = transition,
-                ) {
-                    AboutScreen(
-                        currentVersion = currentVersion,
-                        checkingUpdate = checkingUpdate,
-                        onCheckUpdate = onCheckUpdate,
                     )
                 }
             }
@@ -759,27 +728,6 @@ private fun ImportBackupDialog(
             }
         },
     )
-}
-
-/**
- * 当前路由归属哪个一级 Tab；`draft/board` 也算「BP 助手」。
- * 返回 null 表示这是推入式二级页（底部导航应隐藏）。
- */
-private fun resolveTab(route: String?): TopLevelDestination? = when (route) {
-    TopLevelDestination.Draft.route, AppRoutes.DRAFT_BOARD -> TopLevelDestination.Draft
-    TopLevelDestination.History.route -> TopLevelDestination.History
-    TopLevelDestination.Settings.route -> TopLevelDestination.Settings
-    TopLevelDestination.About.route -> TopLevelDestination.About
-    else -> null
-}
-
-/** 切换一级 Tab：保存/恢复各 Tab 自己的滚动位置与子栈。 */
-private fun NavHostController.navigateToTab(destination: TopLevelDestination) {
-    navigate(destination.route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
 }
 
 /** 从任意 Context 里找宿主 Activity（双击退出需要 `finish()`）。 */
