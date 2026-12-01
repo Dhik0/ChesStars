@@ -146,7 +146,6 @@ app/src/main/
 - **Issues** — [Open an issue](https://github.com/Dhik0/ChesStars/issues) for bugs and feature requests.
 - **Translations** — every string is a plain `strings.xml` entry. Want your language in the app? Open an issue and claim it; adding one is a small, self-contained change.
 
-Contributors should read [`AGENTS.md`](AGENTS.md) before touching the code — it is the binding style and architecture contract for this repository.
 
 ## License
 
