@@ -147,8 +147,6 @@ app/src/main/
 - **Issues** —— [提交 Issue](https://github.com/Dhik0/ChesStars/issues)：Bug 与功能建议。
 - **翻译** —— 每条文案都是一个 `strings.xml` 条目。想让 App 支持你的语言？开个 Issue 认领即可，改动范围很小。
 
-动手改代码前请先读 [`AGENTS.md`](AGENTS.md)，它是本仓库的强制风格与架构约定。
-
 ## 开源协议
 
 本项目以 **GNU GPLv3** 协议开源，全文见 [LICENSE](LICENSE)。你可以自由使用、研究、分享和修改；如果分发修改后的版本，需要继续使用同一协议并公开对应源码。
