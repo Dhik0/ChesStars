@@ -9,9 +9,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -21,20 +20,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.brawldraft.assistant.R
+import com.brawldraft.assistant.data.model.AppLanguage
 
 /**
  * 设置一级页。
  *
- * 只保留三组分段导航入口，具体选项全部收进二级页：
- * 外观与体验（主题 / 音效 / 通用）/ 复盘与战绩 / 数据与备份。
- * 一级页因此不再被滑块、开关与数据状态撑长，三项入口一屏可见。
+ * 语言卡片直接展开原地浮层菜单；主题 / 复盘与战绩 / 数据与备份走二级页。
+ * 评级音效与音量已归入「复盘与战绩」，这里不再单列音效入口。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
     onOpenThemeSettings: () -> Unit,
-    onOpenSoundSettings: () -> Unit,
-    onOpenGeneralSettings: () -> Unit,
     onOpenReviewSettings: () -> Unit,
     onOpenDataSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -54,26 +52,20 @@ fun SettingsScreen(
                     .verticalScroll(rememberScrollState())
                     .padding(bottom = 24.dp),
             ) {
-                /* ---------------- 外观与体验 ---------------- */
                 SettingsGroup(modifier = Modifier.padding(top = 4.dp)) {
                     nav(
                         icon = Icons.Rounded.Palette,
                         title = stringResource(R.string.settings_theme),
                         onClick = onOpenThemeSettings,
                     )
-                    nav(
-                        icon = Icons.Rounded.VolumeUp,
-                        title = stringResource(R.string.settings_sound),
-                        onClick = onOpenSoundSettings,
-                    )
-                    nav(
-                        icon = Icons.Rounded.Tune,
-                        title = stringResource(R.string.settings_general),
-                        onClick = onOpenGeneralSettings,
-                    )
+                    item {
+                        LanguageRow(
+                            language = language,
+                            onLanguageChange = onLanguageChange,
+                        )
+                    }
                 }
 
-                /* ---------------- 复盘与战绩 ---------------- */
                 SettingsGroup {
                     nav(
                         icon = Icons.Rounded.BarChart,
@@ -82,7 +74,6 @@ fun SettingsScreen(
                     )
                 }
 
-                /* ---------------- 数据与备份 ---------------- */
                 SettingsGroup {
                     nav(
                         icon = Icons.Rounded.Storage,
@@ -93,4 +84,20 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+/** 语言行复用统一的行与菜单实现，样式与其它选项选择器完全一致。 */
+@Composable
+private fun LanguageRow(
+    language: AppLanguage,
+    onLanguageChange: (AppLanguage) -> Unit,
+) {
+    OptionMenuRow(
+        options = AppLanguage.entries,
+        selected = language,
+        labelOf = { stringResource(it.labelRes) },
+        onSelect = onLanguageChange,
+        leadingContent = { Icon(Icons.Rounded.Translate, contentDescription = null) },
+        title = stringResource(R.string.settings_language),
+    )
 }

@@ -1,6 +1,7 @@
 package com.brawldraft.assistant.data.engine
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
 import com.brawldraft.assistant.R
 import com.brawldraft.assistant.data.model.BrawlerClass
 import com.brawldraft.assistant.data.model.MapBrawlerStat
@@ -47,6 +48,7 @@ enum class Tone {
 /**
  * 一次 BP 的算分上下文（由 [DraftState] 投影而来，不可变）。
  */
+@Immutable
 data class DraftContext(
     val mapName: String,
     val mode: String,
@@ -81,6 +83,7 @@ fun DraftState.toContext(): DraftContext = DraftContext(
  * [textRes] 与 [args] 交给界面用 `stringResource` 组装——引擎本身不认识任何语言，
  * 也不持有 `Context`，纯函数性质与单测结果不受界面语言影响。
  */
+@Immutable
 data class ScoreReason(
     val tone: Tone,
     @StringRes val textRes: Int,
@@ -92,6 +95,7 @@ data class ScoreReason(
 /**
  * 一张卡片的加减分拆解：每一项都给出「分值 × 权重 → 贡献」，拒绝黑盒。
  */
+@Immutable
 data class ScoreBreakdown(
     val base: Double,
     val baseWeight: Double,
@@ -111,6 +115,7 @@ data class ScoreBreakdown(
 )
 
 /** 一条对位明细（算分、色条、弹窗共用）。 */
+@Immutable
 data class CounterDetail(
     val opponentId: Int,
     val opponentName: String,
@@ -127,6 +132,7 @@ data class CounterDetail(
 )
 
 /** 一组对手的对位汇总。 */
+@Immutable
 data class CounterSummary(
     val avgDelta: Double,
     val trustedCount: Int,
@@ -142,6 +148,7 @@ enum class TagKind {
 }
 
 /** 卡片上的短标签。只带结构化数据，文案由界面按当前语言组装。 */
+@Immutable
 data class DraftTag(
     val kind: TagKind,
     val opponentId: Int,
@@ -151,6 +158,7 @@ data class DraftTag(
 /**
  * 一个候选英雄的完整评估结果（Ban / Pick / 敌方预判共用）。
  */
+@Immutable
 data class Candidate(
     val id: Int,
     /** 英文原名；译名由界面按当前语言解析 */
@@ -173,6 +181,7 @@ data class Candidate(
 )
 
 /** 弹窗里的一行对位。 */
+@Immutable
 data class MatchupRow(
     val opponentId: Int,
     val opponentName: String,
@@ -186,6 +195,7 @@ data class MatchupRow(
 )
 
 /** 某英雄在当前地图的完整对位表，按 delta 拆成「劣势 / 优势」两组。 */
+@Immutable
 data class MatchupBreakdown(
     val source: MatchupSource?,
     val weak: List<MatchupRow>,
@@ -193,6 +203,7 @@ data class MatchupBreakdown(
 )
 
 /** 3×3 对位格的一格：颜色 + 原始数值（供悬浮提示与核对表使用）。 */
+@Immutable
 data class MatchupCellView(
     val light: CounterLight,
     /** 百分点，+ 表示 idA 占优；无数据为 null */
@@ -203,6 +214,7 @@ data class MatchupCellView(
 )
 
 /** 槽位展示用的静态基础分。 */
+@Immutable
 data class SlotBase(
     val score: Double,
     val pickOrder: PickOrder,
@@ -488,7 +500,8 @@ object DraftScoring {
      * 阵容结构
      * ------------------------------------------------------------------ */
 
-    private data class CompProfile(
+    private @Immutable
+data class CompProfile(
         val tanks: Int,
         val damage: Int,
         val melee: Int,

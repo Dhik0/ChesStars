@@ -68,29 +68,28 @@
     <string name="about_repository">GitHub 开源仓库</string>
     <string name="about_changelog">更新日志</string>
     <string name="about_citations">引用</string>
-    <string name="about_citations_sources_title">数据来源</string>
-    <string name="about_citations_sources_body">英雄、地图与对局统计来自 Brawl Draft Core 数据集，随版本更新同步到本地缓存。</string>
-    <string name="about_citations_policy_title">粉丝内容政策</string>
-    <string name="about_citations_policy_body">ChesStars 是非官方粉丝作品，与 Supercell 无隶属关系，也未获其认可或赞助。荒野乱斗及相关素材、商标归 Supercell 所有。</string>
-    <string name="about_citations_policy_link">查看 Supercell 粉丝内容政策</string>
-    <string name="about_citations_oss_title">开源组件</string>
-    <string name="about_citations_oss_body">界面基于 Jetpack Compose 与 Material 3 构建，动态取色由 MaterialKolor 提供，导航与本地存储使用 Navigation Compose 与 DataStore。本项目源代码依 GNU GPLv3 开源。</string>
+    <string name="about_citations_intro">ChesStars 开发过程中参考或引用了以下项目与数据源，感谢这些项目提供的支持。</string>
+    <string name="about_citations_projects">引用项目</string>
+    <string name="about_citation_brawlapi">BrawlAPI</string>
+    <string name="about_citation_brawlify">Brawlify</string>
+    <string name="about_citation_lucide">Lucide</string>
+    <string name="about_citation_compose">Jetpack Compose</string>
+    <string name="about_citation_material3">Material 3</string>
+    <string name="about_citation_materialkolor">MaterialKolor</string>
+    <string name="about_citation_datastore">AndroidX DataStore</string>
+    <string name="about_citation_coroutines">Kotlin Coroutines</string>
 
     <!-- 设置 -->
     <string name="settings_theme">主题设置</string>
-    <string name="settings_sound">音效设置</string>
     <string name="settings_language">语言</string>
     <string name="settings_history_mode">战绩显示模式</string>
     <string name="settings_review_sfx">评级音效</string>
     <string name="settings_sfx_volume">音效音量</string>
-    <string name="settings_haptics">触感反馈</string>
-    <string name="settings_animations">过渡动画</string>
     <string name="settings_group_appearance">外观与体验</string>
     <string name="settings_group_review">复盘与战绩</string>
     <string name="settings_group_data">数据与备份</string>
 
     <!-- 设置二级页 -->
-    <string name="settings_general">通用与交互</string>
     <string name="settings_review">复盘与战绩</string>
     <string name="settings_data">数据与备份</string>
 
@@ -101,6 +100,9 @@
     <string name="sfx_hypercharge">极限充能</string>
     <string name="sfx_custom">自定义音频</string>
     <string name="sfx_import">导入音频</string>
+    <string name="sfx_import_failed">音频导入失败</string>
+    <string name="sfx_custom_delete_title">删除自定义音频？</string>
+    <string name="sfx_custom_delete_message">删除后该评级将不再使用自定义音频。</string>
 
     <!-- 战绩显示模式 -->
     <string name="history_mode_precise">精确数值</string>
@@ -111,17 +113,42 @@
     <string name="theme_mode_system">跟随系统</string>
     <string name="theme_mode_light">浅色</string>
     <string name="theme_mode_dark">深色</string>
-    <string name="theme_mode_pure_black">纯黑</string>
+    <string name="theme_mode_pure_black">纯黑深色模式</string>
+    <string name="theme_custom_wallpaper">自定义壁纸</string>
+    <string name="theme_surface_opacity">Tab 与底板透明度</string>
+    <string name="theme_opacity_value">%1$d%%</string>
+    <string name="wallpaper_failed">无法应用这张图片</string>
+    <string name="theme_wallpaper_delete_title">删除自定义壁纸？</string>
+    <string name="theme_wallpaper_delete_message">删除后将恢复当前色卡。</string>
 
     <!-- 色彩风格 -->
     <string name="palette_style_title">色彩风格</string>
     <string name="palette_tonal_spot">标准</string>
-    <string name="palette_expressive">表现力</string>
     <string name="palette_neutral">中性</string>
     <string name="palette_vibrant">鲜艳</string>
+    <string name="palette_expressive">表现力</string>
+    <string name="palette_rainbow">彩虹</string>
+    <string name="palette_fruit_salad">果盘</string>
+    <string name="palette_monochrome">单色</string>
+    <string name="palette_fidelity">保真</string>
+    <string name="palette_content">内容色</string>
 
-    <!-- 种子色 -->
-    <string name="seed_color_title">种子色</string>
+    <!-- 色卡 -->
+    <string name="seed_color_title">色卡</string>
+    <string name="palette_favorite_paper">Paper</string>
+    <string name="palette_favorite_glass">Glass</string>
+    <string name="palette_favorite_stone">Stone</string>
+    <string name="palette_favorite_graphite">Graphite</string>
+    <string name="palette_favorite_carbon">Carbon</string>
+    <string name="palette_favorite_sodium">Sodium</string>
+    <string name="palette_favorite_lichen">Lichen</string>
+    <string name="palette_favorite_patina">Patina</string>
+    <string name="palette_favorite_moss">Moss</string>
+    <string name="palette_favorite_indigo">Indigo</string>
+    <string name="palette_favorite_sky">Sky</string>
+    <string name="palette_favorite_coral">Coral</string>
+    <string name="palette_favorite_amber">Amber</string>
+    <string name="palette_favorite_crimson">Crimson</string>
     <string name="seed_klein_blue">克莱因蓝</string>
     <string name="seed_indigo">靛蓝</string>
     <string name="seed_coral">珊瑚粉</string>
@@ -130,6 +157,11 @@
     <string name="seed_violet">紫罗兰</string>
     <string name="seed_teal">青碧</string>
     <string name="seed_rose">玫瑰红</string>
+
+    <!-- 色彩标准 -->
+    <string name="color_spec_title">色彩标准</string>
+    <string name="color_spec_2021">SPEC_2021</string>
+    <string name="color_spec_2025">SPEC_2025</string>
 
     <!-- 语言 -->
     <string name="language_system">跟随系统</string>
@@ -142,7 +174,6 @@
     <string name="action_retry">重试</string>
     <string name="action_reset">重置</string>
     <string name="action_cancel">取消</string>
-    <string name="action_close">关闭</string>
     <string name="action_delete">删除</string>
 
     <!-- 选择地图 -->
@@ -371,6 +402,7 @@
     <string name="backup_invalid_records">文件里没有可识别的对局记录</string>
     <string name="backup_imported">已恢复 %1$d 场对局</string>
     <string name="backup_merged">已合并，共 %1$d 场对局</string>
+    <string name="legacy_migration_restored">已自动恢复 %1$d 条历史战绩</string>
 
     <!-- 更新 -->
     <string name="settings_check_update">检查更新</string>

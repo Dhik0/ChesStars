@@ -1,5 +1,6 @@
 package com.brawldraft.assistant.data.engine
 
+import androidx.compose.runtime.Immutable
 import com.brawldraft.assistant.data.model.Brawler
 import com.brawldraft.assistant.data.model.BrawlerClass
 import com.brawldraft.assistant.data.model.BrawlMeta
@@ -15,6 +16,7 @@ import com.brawldraft.assistant.data.model.ModeEntry
  *
  * 对位数据只用 v5 的无序查表（[matrix]），`brawlers[].matchups` 的 Top-K 边不参与算分。
  */
+@Immutable
 class MetaIndex(
     val meta: BrawlMeta,
     val matrix: WinRateMatrix,

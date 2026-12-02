@@ -66,7 +66,7 @@ import java.util.Locale
 private const val BREAKDOWN_BAR_MS = 240
 
 /**
- * 长按英雄弹出的「本图详细对位」。
+ * 长按英雄 / 槽位弹出的「本图详细对位」（与动态分详情明确区分）。
  *
  * 只做一件事：把后端 Log5 残差（delta，百分点）按强弱摊开。
  * 正数 = 我方占优（克谁），负数 = 我方吃亏（怕谁），排序按 |delta| 从高到低。
@@ -194,7 +194,7 @@ internal fun MatchupSheet(
             }
         } else {
             LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
-                items(rows, key = { it.opponentId }) { row ->
+                items(rows, key = { it.opponentId }, contentType = { "matchup" }) { row ->
                     MatchupRowItem(
                         row = row,
                         positive = tab == 1,
@@ -310,7 +310,7 @@ internal fun BreakdownSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         LazyColumn(modifier = Modifier.heightIn(max = 520.dp)) {
-            item {
+            item(key = "header", contentType = "header") {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -382,7 +382,7 @@ internal fun BreakdownSheet(
                 Spacer(Modifier.height(16.dp))
             }
 
-            item {
+            item(key = "bars", contentType = "bars") {
                 BreakdownBar(
                     label = stringResource(R.string.detail_breakdown_base),
                     value = breakdown.base,
@@ -443,7 +443,7 @@ internal fun BreakdownSheet(
                 Spacer(Modifier.height(8.dp))
             }
 
-            item {
+            item(key = "reasonsTitle", contentType = "title") {
                 Text(
                     text = stringResource(R.string.detail_reasons_title),
                     style = MaterialTheme.typography.titleSmall,
@@ -451,12 +451,16 @@ internal fun BreakdownSheet(
                 )
             }
 
-            items(breakdown.reasons.size) { position ->
+            items(
+                count = breakdown.reasons.size,
+                key = { position -> "reason-$position" },
+                contentType = { "reason" },
+            ) { position ->
                 ReasonRow(breakdown.reasons[position])
             }
 
             if (candidate.counterDetails.isNotEmpty()) {
-                item {
+                item(key = "counterTitle", contentType = "title") {
                     Text(
                         text = stringResource(
                             if (candidate.phase ==
@@ -471,12 +475,18 @@ internal fun BreakdownSheet(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                     )
                 }
-                items(candidate.counterDetails, key = { it.opponentId }) { detail ->
+                items(
+                    candidate.counterDetails,
+                    key = { it.opponentId },
+                    contentType = { "counterDetail" },
+                ) { detail ->
                     CounterDetailRow(detail = detail, languageTag = languageTag, index = index)
                 }
             }
 
-            item { Spacer(Modifier.height(24.dp)) }
+            item(key = "bottomSpacer", contentType = "spacer") {
+                Spacer(Modifier.height(24.dp))
+            }
         }
     }
 }

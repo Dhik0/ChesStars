@@ -98,6 +98,7 @@ import com.brawldraft.assistant.ui.screens.draft.PoolSectionHeader
 import com.brawldraft.assistant.ui.screens.draft.SlotCell
 import com.brawldraft.assistant.ui.screens.draft.luminanceIsDark
 import com.brawldraft.assistant.ui.screens.draft.sideColor
+import com.brawldraft.assistant.ui.screens.draft.visibleScore
 import com.brawldraft.assistant.ui.screens.draft.toMatchRecord
 import com.brawldraft.assistant.ui.screens.history.MatchSaveSheet
 import com.brawldraft.assistant.ui.theme.SemanticColors
@@ -140,6 +141,8 @@ fun DraftScreen(
     val languageTag = currentLanguageTag(settings.language)
     val state = session.state
     val context = session.context()
+    // 场上没有任何 Pick 时才退回静态本图分；一旦有人亮牌，卡片、排序、色档都跟动态分走。
+    val hasPicks = state.ally.isNotEmpty() || state.enemy.isNotEmpty()
 
     var classFilter by rememberSaveable { mutableStateOf<BrawlerClass?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -157,8 +160,21 @@ fun DraftScreen(
         DraftScoring.recommend(index = index, context = context, limit = 200)
     }
 
-    val filtered = remember(candidates, classFilter, query, languageTag, index) {
-        candidates.filter { candidate ->
+    // 引擎已按动态分排好有 Pick 的场景；无 Pick 时改用静态本图分重排，
+    // 让「高优先推荐」与卡片上的数字保持同一口径。
+    val orderedCandidates = remember(candidates, hasPicks) {
+        if (hasPicks) {
+            candidates
+        } else {
+            candidates.sortedWith(
+                compareByDescending<Candidate> { it.hasData }
+                    .thenByDescending { it.visibleScore(false) },
+            )
+        }
+    }
+
+    val filtered = remember(orderedCandidates, classFilter, query, languageTag, index) {
+        orderedCandidates.filter { candidate ->
             val brawler = index.brawlerById[candidate.id]
             val matchesClass = classFilter == null || brawler?.brawlerClass == classFilter
             val matchesQuery = query.isBlank() ||
@@ -170,7 +186,7 @@ fun DraftScreen(
     }
 
     val pool = remember(filtered) { buildBrawlerPool(filtered) }
-    val ranks = remember(candidates) { rankMap(candidates) }
+    val ranks = remember(orderedCandidates) { rankMap(orderedCandidates) }
 
     val complete = session.isComplete()
 
@@ -208,7 +224,7 @@ fun DraftScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(top = statusBarTop, bottom = 16.dp),
                 ) {
-                    item(key = "map") {
+                    item(key = "map", contentType = "map") {
                         MapHeaderCard(
                             mapName = state.mapName,
                             mode = state.mode,
@@ -226,7 +242,7 @@ fun DraftScreen(
                     if (complete) {
                         // 六手选完：只留一块轻量收尾，垂直居中放在英雄池原来的位置，
                         // 顶部不再插入整局复盘大卡（那要等赛后数据录完才有意义）。
-                        item(key = "complete") {
+                        item(key = "complete", contentType = "complete") {
                             Box(
                                 modifier = Modifier
                                     .fillParentMaxHeight()
@@ -249,7 +265,7 @@ fun DraftScreen(
                         // 未选先手方时同样走这一整段：推荐区、筛选、搜索、稀有度池全部照常，
                         // 只是「空 Ban」条切成禁用态、点英雄格子不落子（落子由 placeCandidate 拦截）。
                         if (state.active.kind == ActiveKind.BAN) {
-                            item(key = "emptyBan") {
+                            item(key = "emptyBan", contentType = "emptyBan") {
                                 EmptyBanEntry(
                                     enabled = state.firstPick != null,
                                     onClick = { session.placeEmptyBan() },
@@ -258,7 +274,7 @@ fun DraftScreen(
                         }
 
                         if (pool.top.isNotEmpty()) {
-                            item(key = "top") {
+                            item(key = "top", contentType = "top") {
                                 TopPickSection(
                                     title = stringResource(
                                         if (state.active.kind == ActiveKind.ENEMY) {
@@ -274,6 +290,7 @@ fun DraftScreen(
                                     session = session,
                                     ranks = ranks,
                                     tileWidth = topTileWidth,
+                                    useDynamicScore = hasPicks,
                                     languageTag = languageTag,
                                     bannedElsewhere = if (state.active.kind == ActiveKind.BAN) {
                                         bannedIds(state).toSet()
@@ -286,7 +303,7 @@ fun DraftScreen(
                             }
                         }
 
-                        item(key = "filter") {
+                        item(key = "filter", contentType = "filter") {
                             DraftFilterSection(
                                 selectedClass = classFilter,
                                 onSelectClass = { classFilter = it },
@@ -297,7 +314,7 @@ fun DraftScreen(
                         }
 
                         if (filtered.isEmpty()) {
-                            item(key = "empty") {
+                            item(key = "empty", contentType = "empty") {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -320,7 +337,10 @@ fun DraftScreen(
                                 color = SemanticColors.rarity(section.rarity),
                                 isDark = isDark,
                             )
-                            item(key = "sec-${section.rarity.name}") {
+                            item(
+                                key = "sec-${section.rarity.name}",
+                                contentType = "raritySection",
+                            ) {
                                 Card(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -352,6 +372,7 @@ fun DraftScreen(
                                                             bannedElsewhere = false,
                                                             blocked = false,
                                                             width = tileWidth,
+                                                            useDynamicScore = hasPicks,
                                                             dense = true,
                                                             onPick = { placeCandidate(session, candidate) },
                                                             onLongPress = { matchupId = candidate.id },
@@ -373,7 +394,6 @@ fun DraftScreen(
                 session = session,
                 index = index,
                 languageTag = languageTag,
-                onOpenBreakdown = { brawlerId -> breakdownId = brawlerId },
                 onOpenMatchup = { brawlerId -> matchupId = brawlerId },
             )
         }
@@ -623,6 +643,7 @@ private fun TopPickSection(
     session: DraftSession,
     ranks: Map<Int, Int>,
     tileWidth: Dp,
+    useDynamicScore: Boolean,
     languageTag: String,
     bannedElsewhere: Set<Int>,
     onPick: (Candidate) -> Unit,
@@ -691,6 +712,7 @@ private fun TopPickSection(
                                 bannedElsewhere = candidate.id in bannedElsewhere,
                                 blocked = false,
                                 width = tileWidth,
+                                useDynamicScore = useDynamicScore,
                                 onPick = { onPick(candidate) },
                                 onLongPress = { onLongPress(candidate) },
                             )
@@ -777,7 +799,6 @@ private fun DraftBoardBar(
     session: DraftSession,
     index: MetaIndex,
     languageTag: String,
-    onOpenBreakdown: (Int) -> Unit,
     onOpenMatchup: (Int) -> Unit,
 ) {
     val state = session.state
@@ -811,7 +832,7 @@ private fun DraftBoardBar(
                 session = session,
                 index = index,
                 languageTag = languageTag,
-                onOpenBreakdown = onOpenBreakdown,
+                onOpenMatchup = onOpenMatchup,
             )
 
             Spacer(Modifier.height(6.dp))
@@ -910,7 +931,7 @@ private fun BanRow(
     session: DraftSession,
     index: MetaIndex,
     languageTag: String,
-    onOpenBreakdown: (Int) -> Unit,
+    onOpenMatchup: (Int) -> Unit,
 ) {
     val state = session.state
     Row(
@@ -946,7 +967,7 @@ private fun BanRow(
                                 session.clear(ActiveSlot(ActiveKind.BAN, slotIndex))
                             }
                         },
-                        onLongClick = { brawler?.let { onOpenBreakdown(it.id) } },
+                        onLongClick = { brawler?.let { onOpenMatchup(it.id) } },
                     )
                 }
             }

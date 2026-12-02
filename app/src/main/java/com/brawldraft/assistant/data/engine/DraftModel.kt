@@ -1,5 +1,7 @@
 package com.brawldraft.assistant.data.engine
 
+import androidx.compose.runtime.Immutable
+
 /**
  * 对局双方。蓝方固定为我方，红方固定为敌方。
  */
@@ -41,6 +43,7 @@ enum class ActiveKind {
 /**
  * 当前激活的槽位。[index] 对 Ban 是 0..5，对选人是 0..2。
  */
+@Immutable
 data class ActiveSlot(
     val kind: ActiveKind,
     val index: Int,
@@ -61,6 +64,7 @@ data class ActiveSlot(
  *
  * [firstPick] 为 null 表示还没选先手方：进图后的前置态，禁止任何 Ban / Pick 录入。
  */
+@Immutable
 data class DraftState(
     val mapName: String,
     val mode: String,
@@ -72,6 +76,7 @@ data class DraftState(
 )
 
 /** 双方槽位对应的全局顺位号（1-6）。 */
+@Immutable
 data class SlotPickNumbers(
     val ally: List<Int>,
     val enemy: List<Int>,

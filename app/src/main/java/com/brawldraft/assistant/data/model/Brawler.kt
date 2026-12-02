@@ -1,8 +1,11 @@
 package com.brawldraft.assistant.data.model
 
+import androidx.compose.runtime.Immutable
+
 /**
  * 三语名称映射，key 与 `assets/data/` 下各 JSON 里的 `names` 字段一致。
  */
+@Immutable
 data class LocalizedNames(
     val en: String,
     val zhCN: String,
@@ -27,6 +30,7 @@ data class LocalizedNames(
  * [id] 是后端稳定的英雄 id（16_000_000 起），[key] 是英文名归一化后的 key
  * （小写 + 去掉非字母数字，如 `EL PRIMO` → `elprimo`），[avatarAsset] 是 assets 内相对路径。
  */
+@Immutable
 data class Brawler(
     val id: Int,
     val key: String,

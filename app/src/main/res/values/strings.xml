@@ -68,29 +68,28 @@
     <string name="about_repository">GitHub repository</string>
     <string name="about_changelog">Changelog</string>
     <string name="about_citations">Citations</string>
-    <string name="about_citations_sources_title">Data sources</string>
-    <string name="about_citations_sources_body">Brawler, map and match statistics come from the Brawl Draft Core dataset and are synced to a local cache with every release.</string>
-    <string name="about_citations_policy_title">Fan content policy</string>
-    <string name="about_citations_policy_body">ChesStars is unofficial fan content, not affiliated with, endorsed by or sponsored by Supercell. Brawl Stars and all related assets and trademarks belong to Supercell.</string>
-    <string name="about_citations_policy_link">View the Supercell Fan Content Policy</string>
-    <string name="about_citations_oss_title">Open source</string>
-    <string name="about_citations_oss_body">Built with Jetpack Compose and Material 3. Dynamic color is provided by MaterialKolor, while navigation and local storage use Navigation Compose and DataStore. This project\'s own source code is released under GNU GPLv3.</string>
+    <string name="about_citations_intro">ChesStars is built with the following open source projects and data sources. Thanks to everyone who maintains them.</string>
+    <string name="about_citations_projects">Projects</string>
+    <string name="about_citation_brawlapi">BrawlAPI</string>
+    <string name="about_citation_brawlify">Brawlify</string>
+    <string name="about_citation_lucide">Lucide</string>
+    <string name="about_citation_compose">Jetpack Compose</string>
+    <string name="about_citation_material3">Material 3</string>
+    <string name="about_citation_materialkolor">MaterialKolor</string>
+    <string name="about_citation_datastore">AndroidX DataStore</string>
+    <string name="about_citation_coroutines">Kotlin Coroutines</string>
 
     <!-- Settings -->
     <string name="settings_theme">Theme</string>
-    <string name="settings_sound">Sound</string>
     <string name="settings_language">Language</string>
     <string name="settings_history_mode">History display</string>
     <string name="settings_review_sfx">Review sound</string>
     <string name="settings_sfx_volume">Sound volume</string>
-    <string name="settings_haptics">Haptics</string>
-    <string name="settings_animations">Animations</string>
     <string name="settings_group_appearance">Appearance &amp; feel</string>
     <string name="settings_group_review">Review &amp; results</string>
     <string name="settings_group_data">Data &amp; backup</string>
 
     <!-- Settings sub-pages -->
-    <string name="settings_general">General &amp; interaction</string>
     <string name="settings_review">Review &amp; results</string>
     <string name="settings_data">Data &amp; backup</string>
 
@@ -101,6 +100,9 @@
     <string name="sfx_hypercharge">Hypercharge</string>
     <string name="sfx_custom">Custom audio</string>
     <string name="sfx_import">Import audio</string>
+    <string name="sfx_import_failed">Could not import audio</string>
+    <string name="sfx_custom_delete_title">Delete custom audio?</string>
+    <string name="sfx_custom_delete_message">This rating will stop using custom audio.</string>
 
     <!-- History display mode -->
     <string name="history_mode_precise">Exact values</string>
@@ -111,17 +113,42 @@
     <string name="theme_mode_system">System</string>
     <string name="theme_mode_light">Light</string>
     <string name="theme_mode_dark">Dark</string>
-    <string name="theme_mode_pure_black">AMOLED</string>
+    <string name="theme_mode_pure_black">Pure black</string>
+    <string name="theme_custom_wallpaper">Custom wallpaper</string>
+    <string name="theme_surface_opacity">Tab &amp; surface opacity</string>
+    <string name="theme_opacity_value">%1$d%%</string>
+    <string name="wallpaper_failed">Couldn\'t apply this image</string>
+    <string name="theme_wallpaper_delete_title">Delete custom wallpaper?</string>
+    <string name="theme_wallpaper_delete_message">The current palette will be used again.</string>
 
     <!-- Palette style -->
     <string name="palette_style_title">Palette style</string>
-    <string name="palette_tonal_spot">Standard</string>
-    <string name="palette_expressive">Expressive</string>
+    <string name="palette_tonal_spot">Tonal spot</string>
     <string name="palette_neutral">Neutral</string>
     <string name="palette_vibrant">Vibrant</string>
+    <string name="palette_expressive">Expressive</string>
+    <string name="palette_rainbow">Rainbow</string>
+    <string name="palette_fruit_salad">Fruit salad</string>
+    <string name="palette_monochrome">Monochrome</string>
+    <string name="palette_fidelity">Fidelity</string>
+    <string name="palette_content">Content</string>
 
-    <!-- Seed colors -->
-    <string name="seed_color_title">Seed color</string>
+    <!-- Color palettes -->
+    <string name="seed_color_title">Palette</string>
+    <string name="palette_favorite_paper">Paper</string>
+    <string name="palette_favorite_glass">Glass</string>
+    <string name="palette_favorite_stone">Stone</string>
+    <string name="palette_favorite_graphite">Graphite</string>
+    <string name="palette_favorite_carbon">Carbon</string>
+    <string name="palette_favorite_sodium">Sodium</string>
+    <string name="palette_favorite_lichen">Lichen</string>
+    <string name="palette_favorite_patina">Patina</string>
+    <string name="palette_favorite_moss">Moss</string>
+    <string name="palette_favorite_indigo">Indigo</string>
+    <string name="palette_favorite_sky">Sky</string>
+    <string name="palette_favorite_coral">Coral</string>
+    <string name="palette_favorite_amber">Amber</string>
+    <string name="palette_favorite_crimson">Crimson</string>
     <string name="seed_klein_blue">Klein blue</string>
     <string name="seed_indigo">Indigo</string>
     <string name="seed_coral">Coral</string>
@@ -130,6 +157,11 @@
     <string name="seed_violet">Violet</string>
     <string name="seed_teal">Teal</string>
     <string name="seed_rose">Rose</string>
+
+    <!-- Color standard -->
+    <string name="color_spec_title">Color standard</string>
+    <string name="color_spec_2021">SPEC_2021</string>
+    <string name="color_spec_2025">SPEC_2025</string>
 
     <!-- Language -->
     <string name="language_system">System</string>
@@ -142,7 +174,6 @@
     <string name="action_retry">Retry</string>
     <string name="action_reset">Reset</string>
     <string name="action_cancel">Cancel</string>
-    <string name="action_close">Close</string>
     <string name="action_delete">Delete</string>
 
     <!-- Map picker -->
@@ -371,6 +402,7 @@
     <string name="backup_invalid_records">No readable match records in this file</string>
     <string name="backup_imported">Restored %1$d matches</string>
     <string name="backup_merged">Merged, %1$d matches in total</string>
+    <string name="legacy_migration_restored">Auto-restored %1$d matches from the previous version</string>
 
     <!-- Update -->
     <string name="settings_check_update">Check for updates</string>

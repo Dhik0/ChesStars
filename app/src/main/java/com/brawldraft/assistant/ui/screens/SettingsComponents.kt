@@ -1,17 +1,18 @@
 package com.brawldraft.assistant.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -19,26 +20,24 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,9 +46,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.brawldraft.assistant.R
-import kotlinx.coroutines.launch
+import com.brawldraft.assistant.ui.theme.LocalSurfaceOpacity
+import com.brawldraft.assistant.ui.theme.LocalWallpaperActive
 
 /**
  * 设置页的通用骨架。
@@ -122,23 +123,6 @@ internal class SettingsGroupScope {
         onClick: (() -> Unit)? = null,
     ) {
         rows += { ValueRow(icon = icon, title = title, value = value, onClick = onClick) }
-    }
-
-    /** 开关行。 */
-    fun toggle(
-        icon: ImageVector,
-        title: String,
-        checked: Boolean,
-        onCheckedChange: (Boolean) -> Unit,
-    ) {
-        rows += {
-            SwitchRow(
-                icon = icon,
-                title = title,
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-            )
-        }
     }
 
     /**
@@ -221,7 +205,9 @@ internal fun SettingsGroup(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = segmentShape(index, scope.rows.size),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = MaterialTheme.colorScheme.surfaceContainer.copy(
+                        alpha = LocalSurfaceOpacity.current,
+                    ),
                 ) {
                     row()
                 }
@@ -250,7 +236,11 @@ internal fun PageSurface(
         modifier = modifier
             .fillMaxSize()
             .then(if (elevated) Modifier.shadow(PageShadowElevation) else Modifier),
-        color = MaterialTheme.colorScheme.background,
+        color = if (LocalWallpaperActive.current) {
+            Color.Transparent
+        } else {
+            MaterialTheme.colorScheme.background
+        },
         content = content,
     )
 }
@@ -261,7 +251,7 @@ private val PageShadowElevation = 16.dp
 /**
  * 二级页骨架：顶栏返回 + 大标题 + 可滚动内容。
  *
- * 所有设置二级页（主题 / 音效 / 通用 / 复盘 / 数据）共用，保证返回按钮位置与
+ * 所有设置二级页（主题 / 复盘 / 数据）共用，保证返回按钮位置与
  * 内容起始留白一致。返回走 `NavHost` 弹栈，预测性返回手势由系统接管。
  *
  * 版面分三层：固定的一行返回按钮（自带状态栏避让，替代原先 `TopAppBar` 的内边距），
@@ -353,39 +343,6 @@ private fun ValueRow(
 }
 
 /**
- * 开关行。
- *
- * 开关内的 `thumbContent` 用官方 `SwitchDefaults.IconSize` 画勾/叉，
- * 状态不只靠颜色区分，色弱用户也能看出开或关。
- */
-@Composable
-private fun SwitchRow(
-    icon: ImageVector,
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    ListItem(
-        leadingContent = { Icon(icon, contentDescription = null) },
-        headlineContent = { Text(title) },
-        trailingContent = {
-            Switch(
-                checked = checked,
-                onCheckedChange = onCheckedChange,
-                thumbContent = {
-                    Icon(
-                        imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
-                        contentDescription = null,
-                        modifier = Modifier.size(SwitchDefaults.IconSize),
-                    )
-                },
-            )
-        },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    )
-}
-
-/**
  * 「标题 + 当前值 + 滑块」行（得分展示间隔这类连续量）。
  *
  * 拖动期间滑块只认行内的 [draftValue]，右侧数值也跟着草稿实时变；
@@ -454,46 +411,115 @@ private fun ActionRow(
     )
 }
 
-/* ---------------- 弹层 ---------------- */
+/* ---------------- 原地选项菜单 ---------------- */
+
+/** 选项菜单圆角，与主卡片 24.dp 落在同一档。 */
+private val OptionMenuRadius = 22.dp
 
 /**
- * 单选弹窗：底部抽屉里逐个列出选项，当前值打勾。
- *
- * 选完先收起抽屉再回调，避免「值已变但抽屉还挂着」的闪烁。
+ * 与「语言」菜单完全一致的原地浮层：大圆角容器、选中项主色加粗并带 Check。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun <T> OptionPickerSheet(
+internal fun <T> OptionMenu(
+    expanded: Boolean,
     options: List<T>,
     selected: T,
     labelOf: @Composable (T) -> String,
     onSelect: (T) -> Unit,
-    onDismiss: () -> Unit,
+    onDismissRequest: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState()
-    val scope = rememberCoroutineScope()
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        shape = RoundedCornerShape(OptionMenuRadius),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+            alpha = LocalSurfaceOpacity.current,
+        ),
+        modifier = Modifier
+            .padding(horizontal = 4.dp)
+            .widthIn(min = 200.dp),
     ) {
         options.forEach { option ->
-            ListItem(
-                headlineContent = { Text(labelOf(option)) },
-                trailingContent = if (option == selected) {
-                    { Icon(Icons.Rounded.Check, contentDescription = null) }
+            val isSelected = option == selected
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        text = labelOf(option),
+                        color = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            LocalContentColor.current
+                        },
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                    )
+                },
+                trailingIcon = if (isSelected) {
+                    {
+                        Icon(
+                            imageVector = Icons.Rounded.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                 } else {
                     null
                 },
-                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                modifier = Modifier.clickable {
+                onClick = {
                     onSelect(option)
-                    scope.launch { sheetState.hide() }.invokeOnCompletion {
-                        if (!sheetState.isVisible) onDismiss()
-                    }
+                    onDismissRequest()
                 },
             )
         }
-        Spacer(modifier = Modifier.height(24.dp))
+    }
+}
+
+/**
+ * 「标题 + 当前值 + 上下双箭头」行，点击就地展开 [OptionMenu]。
+ */
+@Composable
+internal fun <T> OptionMenuRow(
+    options: List<T>,
+    selected: T,
+    labelOf: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    leadingContent: @Composable () -> Unit,
+    title: String,
+    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        ListItem(
+            leadingContent = leadingContent,
+            headlineContent = { Text(title) },
+            trailingContent = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = labelOf(selected),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Icon(Icons.Rounded.UnfoldMore, contentDescription = null)
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+            modifier = if (onLongClick == null) {
+                modifier.clickable { expanded = true }
+            } else {
+                modifier.combinedClickable(
+                    onClick = { expanded = true },
+                    onLongClick = onLongClick,
+                )
+            },
+        )
+
+        OptionMenu(
+            expanded = expanded,
+            options = options,
+            selected = selected,
+            labelOf = labelOf,
+            onSelect = onSelect,
+            onDismissRequest = { expanded = false },
+        )
     }
 }

@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -21,18 +22,25 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color as ComposeColor
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import com.brawldraft.assistant.data.HistoryRepository
 import com.brawldraft.assistant.data.SettingsRepository
 import com.brawldraft.assistant.data.backup.BackupStore
+import com.brawldraft.assistant.data.legacy.LegacyWebViewMigrator
 import com.brawldraft.assistant.data.meta.MetaRepository
 import com.brawldraft.assistant.data.meta.MetaSource
 import com.brawldraft.assistant.data.meta.PullFailureReason
 import com.brawldraft.assistant.data.meta.PullResult
 import com.brawldraft.assistant.data.model.AppLanguage
 import com.brawldraft.assistant.data.model.AppSettings
+import com.brawldraft.assistant.data.model.GradeTier
 import com.brawldraft.assistant.data.model.SfxPreset
+import com.brawldraft.assistant.data.sfx.ReviewSfxStore
 import com.brawldraft.assistant.data.sfx.SfxPlayer
+import com.brawldraft.assistant.data.theme.WallpaperStore
 import com.brawldraft.assistant.data.update.UpdateChecker
 import com.brawldraft.assistant.data.update.UpdateInfo
 import com.brawldraft.assistant.data.update.UpdateResult
@@ -42,14 +50,22 @@ import com.brawldraft.assistant.ui.ProvideAppLocale
 import com.brawldraft.assistant.ui.theme.ChesStarsTheme
 import com.brawldraft.assistant.ui.theme.resolveIsDark
 import com.brawldraft.assistant.ui.withAppLanguage
+import com.materialkolor.ktx.themeColor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 
 class MainActivity : ComponentActivity() {
 
     private val settingsRepository by lazy { SettingsRepository.create(this) }
 
     private val historyRepository by lazy { HistoryRepository.create(this) }
+
+    private val reviewSfxStore by lazy { ReviewSfxStore(applicationContext) }
+
+    private val wallpaperStore by lazy { WallpaperStore(applicationContext) }
 
     /**
      * 语言偏好通过同步缓存读取，避免 attachBaseContext 阻塞等待 DataStore。
@@ -72,6 +88,37 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(isDark) {
                 applySystemBarAppearance(isDark)
+            }
+
+            /* ---------------- 自定义壁纸：解码 + 提取主题种子色 ---------------- */
+
+            var wallpaperBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+            var wallpaperSeed by remember { mutableStateOf<ComposeColor?>(null) }
+
+            LaunchedEffect(settings.wallpaperPath) {
+                val path = settings.wallpaperPath
+                if (path.isNullOrBlank()) {
+                    wallpaperBitmap = null
+                    wallpaperSeed = null
+                    return@LaunchedEffect
+                }
+                val bitmap = withContext(Dispatchers.Default) {
+                    runCatching {
+                        val source = ImageDecoder.createSource(File(path))
+                        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                            val sample = maxOf(1, minOf(info.size.width, info.size.height) / 1080)
+                            decoder.setTargetSampleSize(sample)
+                        }.asImageBitmap()
+                    }.getOrNull()
+                }
+                wallpaperBitmap = bitmap
+                wallpaperSeed = bitmap?.let { image ->
+                    withContext(Dispatchers.Default) {
+                        runCatching {
+                            image.themeColor(fallback = ComposeColor(settings.palette.seedColor))
+                        }.getOrNull()
+                    }
+                }
             }
 
             /* ---------------- 数据仓库：缓存 → 内置 → 静默远端 ---------------- */
@@ -110,6 +157,37 @@ class MainActivity : ComponentActivity() {
             var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
             var checkingUpdate by remember { mutableStateOf(false) }
 
+            /** 相册选图落到应用内部文件，避免 URI 授权过期后壁纸失效。 */
+            fun applyWallpaper(uri: Uri) {
+                scope.launch {
+                    val path = withContext(Dispatchers.IO) { wallpaperStore.import(uri) }
+                    if (path == null) {
+                        message = context.getString(R.string.wallpaper_failed)
+                    } else {
+                        settingsRepository.setWallpaperPath(path)
+                    }
+                }
+            }
+
+            fun deleteWallpaper() {
+                scope.launch {
+                    withContext(Dispatchers.IO) {
+                        wallpaperStore.delete(settings.wallpaperPath)
+                    }
+                    settingsRepository.setWallpaperPath(null)
+                }
+            }
+
+            val legacyMigrator = remember {
+                LegacyWebViewMigrator(applicationContext, settingsRepository, historyRepository)
+            }
+            LaunchedEffect(Unit) {
+                val restored = legacyMigrator.migrate()
+                if (restored > 0) {
+                    message = context.getString(R.string.legacy_migration_restored, restored)
+                }
+            }
+
             val updateChecker = remember { UpdateChecker(BuildConfig.VERSION_NAME) }
 
             /** 静默检查：失败一律忽略；手动检查才把结果讲给用户。 */
@@ -145,14 +223,39 @@ class MainActivity : ComponentActivity() {
                 onDispose { sfxPlayer.release() }
             }
 
+            /** 自定义评级音频落到应用内部文件，同一档位可反复导入覆盖。 */
+            fun importReviewSfx(tier: GradeTier, uri: Uri) {
+                scope.launch {
+                    val savedUri = withContext(Dispatchers.IO) {
+                        reviewSfxStore.import(tier, uri)
+                    }
+                    if (savedUri == null) {
+                        message = context.getString(R.string.sfx_import_failed)
+                        return@launch
+                    }
+                    settingsRepository.setReviewSfxCustomUri(tier, savedUri)
+                    settingsRepository.setReviewSfxForTier(tier, SfxPreset.Custom)
+                    if (settings.reviewSfxVolume > 0f) {
+                        sfxPlayer.play(SfxPreset.Custom, savedUri, settings.reviewSfxVolume)
+                    }
+                }
+            }
+
+            fun deleteReviewSfx(tier: GradeTier) {
+                scope.launch {
+                    sfxPlayer.stop()
+                    withContext(Dispatchers.IO) {
+                        reviewSfxStore.delete(tier, settings.reviewSfxCustomUris[tier])
+                    }
+                    settingsRepository.setReviewSfxCustomUri(tier, null)
+                }
+            }
+
             ProvideAppLocale(language = settings.language) {
-                ChesStarsTheme(
-                    themeMode = settings.themeMode,
-                    paletteStyle = settings.paletteStyle,
-                    seedColor = settings.seedColor,
-                ) {
+                ChesStarsTheme(settings = settings, wallpaperSeedColor = wallpaperSeed) {
                     ChesStarsApp(
                         settings = settings,
+                        wallpaper = wallpaperBitmap,
                         engineState = engineState,
                         records = records,
                         dataDate = snapshot?.dataDate,
@@ -201,11 +304,32 @@ class MainActivity : ComponentActivity() {
                         },
                         onOpenUrl = { url -> context.openUrl(url) },
                         onPlayReviewSfx = { tier ->
-                            val preset = settings.reviewSfxByTier[tier] ?: SfxPreset.None
-                            if (!settings.reviewSfxMuted && preset != SfxPreset.None) {
+                            if (!settings.reviewSfxMuted && settings.reviewSfxVolume > 0f) {
+                                // 妙手兜底：旧版的全局预设只在 `!!` 出声。该档缺失或被清成 None 时
+                                // 回落到内置预设，避免迁移/备份恢复后双叹号变成哑弹；自定义音频始终优先。
+                                val configured = settings.reviewSfxByTier[tier]
+                                val preset = if (tier == GradeTier.Brilliant &&
+                                    (configured == null || configured == SfxPreset.None)
+                                ) {
+                                    SfxPreset.Pro2025
+                                } else {
+                                    configured ?: SfxPreset.None
+                                }
+                                if (preset != SfxPreset.None) {
+                                    sfxPlayer.play(
+                                        preset = preset,
+                                        customUri = settings.reviewSfxCustomUris[tier],
+                                        volume = settings.reviewSfxVolume,
+                                    )
+                                }
+                            }
+                        },
+                        // 试听用选择器给出的目标音效，不依赖 DataStore 回写；音量为 0 直接跳过。
+                        onPreviewReviewSfx = { preset, customUri ->
+                            if (preset != SfxPreset.None && settings.reviewSfxVolume > 0f) {
                                 sfxPlayer.play(
                                     preset = preset,
-                                    customUri = settings.reviewSfxCustomUris[tier],
+                                    customUri = customUri,
                                     volume = settings.reviewSfxVolume,
                                 )
                             }
@@ -215,7 +339,16 @@ class MainActivity : ComponentActivity() {
                         onClearHistory = { scope.launch { historyRepository.clear() } },
                         onThemeModeChange = { scope.launch { settingsRepository.setThemeMode(it) } },
                         onPaletteStyleChange = { scope.launch { settingsRepository.setPaletteStyle(it) } },
-                        onSeedColorChange = { scope.launch { settingsRepository.setSeedColor(it) } },
+                        onPaletteChange = { id, style ->
+                            scope.launch {
+                                settingsRepository.setPaletteId(id)
+                                if (style != null) settingsRepository.setPaletteStyle(style)
+                            }
+                        },
+                        onWallpaperSelected = ::applyWallpaper,
+                        onDeleteWallpaper = ::deleteWallpaper,
+                        onSurfaceOpacityChange = { scope.launch { settingsRepository.setSurfaceOpacity(it) } },
+                        onColorSpecChange = { scope.launch { settingsRepository.setColorSpec(it) } },
                         onLanguageChange = { scope.launch { settingsRepository.setLanguage(it) } },
                         onHistoryDisplayModeChange = { scope.launch { settingsRepository.setHistoryDisplayMode(it) } },
                         onReviewSfxForTierChange = { tier, preset ->
@@ -224,11 +357,8 @@ class MainActivity : ComponentActivity() {
                         onReviewSfxVolumeChange = { scope.launch { settingsRepository.setReviewSfxVolume(it) } },
                         onRevealIntervalChange = { scope.launch { settingsRepository.setRevealInterval(it) } },
                         onReviewSfxMutedChange = { scope.launch { settingsRepository.setReviewSfxMuted(it) } },
-                        onReviewSfxCustomUriChange = { tier, uri ->
-                            scope.launch { settingsRepository.setReviewSfxCustomUri(tier, uri) }
-                        },
-                        onHapticsChange = { scope.launch { settingsRepository.setHapticsEnabled(it) } },
-                        onAnimationsChange = { scope.launch { settingsRepository.setAnimationsEnabled(it) } },
+                        onImportReviewSfx = ::importReviewSfx,
+                        onDeleteReviewSfx = ::deleteReviewSfx,
                     )
                 }
             }

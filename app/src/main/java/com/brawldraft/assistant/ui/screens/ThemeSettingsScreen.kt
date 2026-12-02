@@ -1,82 +1,192 @@
 package com.brawldraft.assistant.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Opacity
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.brawldraft.assistant.R
+import com.brawldraft.assistant.data.model.ALL_PALETTES
 import com.brawldraft.assistant.data.model.PaletteStyle
-import com.brawldraft.assistant.data.model.SeedColor
 import com.brawldraft.assistant.data.model.ThemeMode
+import com.brawldraft.assistant.data.model.ThemePalette
+import com.brawldraft.assistant.ui.theme.resolveIsDark
+import com.brawldraft.assistant.ui.theme.toKolorStyle
+import com.materialkolor.dynamicColorScheme
+import com.materialkolor.dynamiccolor.ColorSpec
+import kotlin.math.roundToInt
 
 /**
- * 主题设置二级页（`settings/theme`）。
+ * 主题设置二级页。
  *
- * 三组控件各占一张分段卡片：主题模式是分段按钮、色彩风格是筛选芯片、种子色是色板。
- * 分组规范与列表行一致（组内 2dp 缝、组间 16dp），所以主题页和设置一级页读起来是同一套节奏。
+ * 预览卡用当前生效的 MaterialTheme 配色绘制；色卡、模式、风格与透明度改动
+ * 落盘后由 MainActivity 重建主题，预览卡随全局配色一起刷新。
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemeSettingsScreen(
     themeMode: ThemeMode,
+    paletteId: String,
+    hasWallpaper: Boolean,
+    wallpaper: ImageBitmap?,
+    surfaceOpacity: Float,
     paletteStyle: PaletteStyle,
-    seedColor: SeedColor,
+    colorSpec: ColorSpec.SpecVersion,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onPaletteChange: (String, PaletteStyle?) -> Unit,
+    onWallpaperSelected: (Uri) -> Unit,
+    onDeleteWallpaper: () -> Unit,
+    onSurfaceOpacityChange: (Float) -> Unit,
     onPaletteStyleChange: (PaletteStyle) -> Unit,
-    onSeedColorChange: (SeedColor) -> Unit,
+    onColorSpecChange: (ColorSpec.SpecVersion) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isDark = themeMode.resolveIsDark(isSystemInDarkTheme())
+    val segmentedMode = if (themeMode == ThemeMode.PureBlack) ThemeMode.Dark else themeMode
+    val context = LocalContext.current
+    var confirmDeleteWallpaper by remember { mutableStateOf(false) }
+    val wallpaperPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+    ) { uri ->
+        if (uri != null) onWallpaperSelected(uri)
+    }
+
     SettingsPage(
         title = stringResource(R.string.settings_theme),
         onBack = onBack,
         modifier = modifier,
     ) {
-        SettingsGroup(title = stringResource(R.string.theme_mode_title)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            MiniPreviewCard()
+        }
+
+        SettingsGroup(title = stringResource(R.string.seed_color_title)) {
             item {
-                SingleChoiceSegmentedButtonRow(
+                LazyRow(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
+                        .padding(vertical = 16.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    ThemeMode.entries.forEachIndexed { index, mode ->
+                    item {
+                        PaletteSwatch(
+                            label = stringResource(R.string.theme_custom_wallpaper),
+                            selected = hasWallpaper,
+                            showName = hasWallpaper,
+                            onClick = { wallpaperPicker.launch("image/*") },
+                            onLongClick = if (hasWallpaper) {
+                                { confirmDeleteWallpaper = true }
+                            } else {
+                                null
+                            },
+                        ) {
+                            if (wallpaper != null) {
+                                Image(
+                                    bitmap = wallpaper,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.size(42.dp).clip(CircleShape),
+                                )
+                            } else {
+                                WallpaperPickerMark()
+                            }
+                        }
+                    }
+                    items(ALL_PALETTES, key = { it.id }) { palette ->
+                        PaletteSwatch(
+                            label = stringResource(palette.labelRes),
+                            selected = !hasWallpaper && paletteId == palette.id,
+                            showName = !hasWallpaper && paletteId == palette.id,
+                            onClick = { onPaletteChange(palette.id, palette.preferredStyle) },
+                        ) {
+                            PaletteRing(
+                                palette = palette,
+                                style = paletteStyle,
+                                spec = colorSpec,
+                                isDark = isDark,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        SettingsGroup(title = stringResource(R.string.theme_mode_title)) {
+            item {
+                val segments = listOf(ThemeMode.System, ThemeMode.Light, ThemeMode.Dark)
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                    segments.forEachIndexed { index, mode ->
                         SegmentedButton(
-                            selected = themeMode == mode,
+                            selected = segmentedMode == mode,
                             onClick = { onThemeModeChange(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = ThemeMode.entries.size,
-                            ),
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = segments.size),
                             icon = {},
                             label = {
                                 Text(
@@ -89,44 +199,162 @@ fun ThemeSettingsScreen(
                     }
                 }
             }
-        }
-
-        SettingsGroup(title = stringResource(R.string.palette_style_title)) {
             item {
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    PaletteStyle.entries.forEach { style ->
-                        FilterChip(
-                            selected = paletteStyle == style,
-                            onClick = { onPaletteStyleChange(style) },
-                            label = { Text(stringResource(style.labelRes)) },
+                ListItem(
+                    leadingContent = { Icon(Icons.Rounded.DarkMode, contentDescription = null) },
+                    trailingContent = {
+                        Switch(
+                            checked = themeMode == ThemeMode.PureBlack,
+                            onCheckedChange = { checked ->
+                                onThemeModeChange(if (checked) ThemeMode.PureBlack else ThemeMode.Dark)
+                            },
+                            enabled = segmentedMode == ThemeMode.Dark,
                         )
-                    }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                ) {
+                    Text(stringResource(R.string.theme_mode_pure_black))
                 }
             }
         }
 
-        SettingsGroup(title = stringResource(R.string.seed_color_title)) {
+        SettingsGroup {
+            slider(
+                icon = Icons.Rounded.Opacity,
+                title = stringResource(R.string.theme_surface_opacity),
+                value = surfaceOpacity,
+                valueRange = 0f..1f,
+                steps = 9,
+                formatValue = {
+                    context.getString(R.string.theme_opacity_value, (it * 100).roundToInt())
+                },
+                onValueChangeFinished = onSurfaceOpacityChange,
+            )
+        }
+
+        SettingsGroup {
             item {
-                FlowRow(
+                OptionMenuRow(
+                    options = PaletteStyle.entries,
+                    selected = paletteStyle,
+                    labelOf = { stringResource(it.labelRes) },
+                    onSelect = onPaletteStyleChange,
+                    leadingContent = { Icon(Icons.Rounded.Palette, contentDescription = null) },
+                    title = stringResource(R.string.palette_style_title),
+                )
+            }
+        }
+
+        SettingsGroup {
+            item {
+                OptionMenuRow(
+                    options = ColorSpec.SpecVersion.entries,
+                    selected = colorSpec,
+                    labelOf = { stringResource(colorSpecLabel(it)) },
+                    onSelect = onColorSpecChange,
+                    leadingContent = { Icon(Icons.Rounded.Tune, contentDescription = null) },
+                    title = stringResource(R.string.color_spec_title),
+                )
+            }
+        }
+    }
+
+    if (confirmDeleteWallpaper) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteWallpaper = false },
+            title = { Text(stringResource(R.string.theme_wallpaper_delete_title)) },
+            text = { Text(stringResource(R.string.theme_wallpaper_delete_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onDeleteWallpaper()
+                        confirmDeleteWallpaper = false
+                    },
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteWallpaper = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+/** 微缩手机界面：标题栏、主色横幅、两张信息卡与底部激活指示器。 */
+@Composable
+private fun MiniPreviewCard(modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier.size(width = 160.dp, height = 250.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = colors.surfaceContainerLow,
+        border = BorderStroke(1.dp, colors.outlineVariant),
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(36.dp)
+                    .background(colors.surfaceContainer),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurface,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    SeedColor.entries.forEach { seed ->
-                        SeedSwatch(
-                            seed = seed,
-                            selected = seedColor == seed,
-                            onClick = { onSeedColorChange(seed) },
-                        )
-                    }
+                        .height(56.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(colors.primaryContainer),
+                )
+                repeat(2) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(colors.surfaceContainerHigh),
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
+                    .background(colors.surfaceContainer),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = 18.dp, height = 4.dp)
+                        .clip(CircleShape)
+                        .background(colors.primary),
+                )
+                repeat(2) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(colors.outline),
+                    )
                 }
             }
         }
@@ -134,49 +362,157 @@ fun ThemeSettingsScreen(
 }
 
 /**
- * 双层圆环种子色选择器：外圈描边 + 内圈色块，选中时外圈加粗并显示对勾。
+ * 56.dp 圆角方形色卡底板。选中态的外圈描边与勾选徽章取当前生效主题色，
+ * 选中项在底板下方显示英文名，便于辨认收藏色卡。
  */
 @Composable
-private fun SeedSwatch(
-    seed: SeedColor,
+private fun PaletteSwatch(
+    label: String,
     selected: Boolean,
+    showName: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
 ) {
-    val color = Color(seed.argb)
-    val label = stringResource(seed.labelRes)
-    val ringColor = if (selected) {
+    val shape = RoundedCornerShape(16.dp)
+    val outline = if (selected) {
         MaterialTheme.colorScheme.primary
     } else {
         MaterialTheme.colorScheme.outlineVariant
     }
+    val clickModifier = if (onLongClick == null) {
+        Modifier
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = label }
+    } else {
+        Modifier
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .semantics {
+                role = Role.RadioButton
+                contentDescription = label
+            }
+    }
+
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(shape)
+                .border(width = if (selected) 2.dp else 1.dp, color = outline, shape = shape)
+                .then(clickModifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                content()
+            }
+            if (selected) {
+                Box(
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+        if (showName) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.width(56.dp),
+            )
+        }
+    }
+}
+
+/** 未设置壁纸时的选图入口图标。 */
+@Composable
+private fun WallpaperPickerMark() {
+    Box(
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        MaterialTheme.colorScheme.primary,
+                        MaterialTheme.colorScheme.secondary,
+                        MaterialTheme.colorScheme.tertiary,
+                    ),
+                ),
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Wallpaper,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier.size(22.dp),
+        )
+    }
+}
+
+/**
+ * 三色拼接环：用 MaterialKolor 按当前风格 / 色彩标准为该色卡生成配色，
+ * 取 primary / secondary / tertiary 组成环，中心挖空露出当前界面底色。
+ */
+@Composable
+private fun PaletteRing(
+    palette: ThemePalette,
+    style: PaletteStyle,
+    spec: ColorSpec.SpecVersion,
+    isDark: Boolean,
+) {
+    val scheme = remember(palette, style, spec, isDark) {
+        dynamicColorScheme(
+            seedColor = Color(palette.seedColor),
+            isDark = isDark,
+            secondary = palette.secondary?.let(::Color),
+            tertiary = palette.tertiary?.let(::Color),
+            style = style.toKolorStyle(),
+            specVersion = spec,
+        )
+    }
 
     Box(
-        modifier = modifier
-            .size(56.dp)
+        modifier = Modifier
+            .size(42.dp)
             .clip(CircleShape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = label },
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .border(width = if (selected) 2.dp else 1.dp, color = ringColor, shape = CircleShape),
-        )
-        Box(
-            modifier = Modifier
-                .size(if (selected) 44.dp else 42.dp)
+                .size(34.dp)
                 .clip(CircleShape)
-                .background(color),
-        )
-        if (selected) {
-            Icon(
-                imageVector = Icons.Rounded.Check,
-                contentDescription = null,
-                tint = if (color.luminance() > 0.5f) Color.Black else Color.White,
-                modifier = Modifier.size(20.dp),
+                .background(
+                    Brush.sweepGradient(
+                        listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.primary),
+                    ),
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
             )
         }
     }
+}
+
+private fun colorSpecLabel(spec: ColorSpec.SpecVersion): Int = when (spec) {
+    ColorSpec.SpecVersion.SPEC_2025 -> R.string.color_spec_2025
+    else -> R.string.color_spec_2021
 }

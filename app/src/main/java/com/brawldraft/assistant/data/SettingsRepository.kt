@@ -14,11 +14,13 @@ import com.brawldraft.assistant.data.model.AppSettings
 import com.brawldraft.assistant.data.model.GradeTier
 import com.brawldraft.assistant.data.model.HistoryDisplayMode
 import com.brawldraft.assistant.data.model.PaletteStyle
-import com.brawldraft.assistant.data.model.SeedColor
 import com.brawldraft.assistant.data.model.SfxPreset
 import com.brawldraft.assistant.data.model.ThemeMode
+import com.brawldraft.assistant.data.model.paletteById
+import com.materialkolor.dynamiccolor.ColorSpec
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
@@ -42,7 +44,15 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             AppSettings(
                 themeMode = preferences[Keys.ThemeMode].asEnum(defaults.themeMode),
                 paletteStyle = preferences[Keys.PaletteStyle].asEnum(defaults.paletteStyle),
-                seedColor = preferences[Keys.SeedColor].asEnum(defaults.seedColor),
+                paletteId = paletteById(
+                    preferences[Keys.PaletteId]
+                        ?: preferences[Keys.SeedColor]
+                        ?: defaults.paletteId,
+                ).id,
+                wallpaperPath = preferences[Keys.WallpaperPath] ?: defaults.wallpaperPath,
+                surfaceOpacity = (preferences[Keys.SurfaceOpacity] ?: defaults.surfaceOpacity)
+                    .coerceIn(0f, 1f),
+                colorSpec = preferences[Keys.ColorSpec].asEnum(defaults.colorSpec),
                 language = preferences[Keys.Language].asEnum(defaults.language),
                 historyDisplayMode = preferences[Keys.HistoryDisplayMode].asEnum(defaults.historyDisplayMode),
                 reviewSfxByTier = GradeTier.entries.associateWith { tier ->
@@ -54,8 +64,6 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 reviewSfxCustomUris = GradeTier.entries.mapNotNull { tier ->
                     preferences[sfxUriKey(tier)]?.let { tier to it }
                 }.toMap(),
-                hapticsEnabled = preferences[Keys.HapticsEnabled] ?: defaults.hapticsEnabled,
-                animationsEnabled = preferences[Keys.AnimationsEnabled] ?: defaults.animationsEnabled,
                 ignoredUpdateVersions = decodeVersionSet(preferences[Keys.IgnoredVersions]),
             )
         }
@@ -68,8 +76,31 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.PaletteStyle] = style.name }
     }
 
-    suspend fun setSeedColor(seedColor: SeedColor) {
-        dataStore.edit { it[Keys.SeedColor] = seedColor.name }
+    suspend fun setPaletteId(id: String) {
+        val normalized = paletteById(id).id
+        dataStore.edit { preferences ->
+            preferences[Keys.PaletteId] = normalized
+            // 选了色卡就等于退出自定义壁纸，壁纸文件留在磁盘但不再参与主题。
+            preferences.remove(Keys.WallpaperPath)
+        }
+    }
+
+    suspend fun setWallpaperPath(path: String?) {
+        dataStore.edit { preferences ->
+            if (path == null) {
+                preferences.remove(Keys.WallpaperPath)
+            } else {
+                preferences[Keys.WallpaperPath] = path
+            }
+        }
+    }
+
+    suspend fun setSurfaceOpacity(opacity: Float) {
+        dataStore.edit { it[Keys.SurfaceOpacity] = opacity.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setColorSpec(spec: ColorSpec.SpecVersion) {
+        dataStore.edit { it[Keys.ColorSpec] = spec.name }
     }
 
     suspend fun setLanguage(language: AppLanguage) {
@@ -115,14 +146,19 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { preferences ->
             preferences[Keys.ThemeMode] = next.themeMode.name
             preferences[Keys.PaletteStyle] = next.paletteStyle.name
-            preferences[Keys.SeedColor] = next.seedColor.name
+            preferences[Keys.PaletteId] = next.paletteId
+            if (next.wallpaperPath == null) {
+                preferences.remove(Keys.WallpaperPath)
+            } else {
+                preferences[Keys.WallpaperPath] = next.wallpaperPath
+            }
+            preferences[Keys.SurfaceOpacity] = next.surfaceOpacity.coerceIn(0f, 1f)
+            preferences[Keys.ColorSpec] = next.colorSpec.name
             preferences[Keys.Language] = next.language.name
             preferences[Keys.HistoryDisplayMode] = next.historyDisplayMode.name
             preferences[Keys.ReviewSfxVolume] = next.reviewSfxVolume.coerceIn(0f, 1f)
             preferences[Keys.RevealInterval] = next.revealInterval.coerceIn(0.2f, 2f)
             preferences[Keys.ReviewSfxMuted] = next.reviewSfxMuted
-            preferences[Keys.HapticsEnabled] = next.hapticsEnabled
-            preferences[Keys.AnimationsEnabled] = next.animationsEnabled
         }
     }
 
@@ -136,26 +172,30 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         }
     }
 
-    suspend fun setHapticsEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.HapticsEnabled] = enabled }
-    }
+    /** 旧 WebView 数据是否已迁移；迁移器用它保证冷启动只做一次。 */
+    suspend fun isLegacyWebViewMigrated(): Boolean =
+        dataStore.data.map { it[Keys.LegacyWebViewMigrated] ?: false }.first()
 
-    suspend fun setAnimationsEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.AnimationsEnabled] = enabled }
+    suspend fun markLegacyWebViewMigrated() {
+        dataStore.edit { it[Keys.LegacyWebViewMigrated] = true }
     }
 
     private object Keys {
         val ThemeMode = stringPreferencesKey("theme_mode")
         val PaletteStyle = stringPreferencesKey("palette_style")
+        /** 新字段：色卡 ID；旧字段 seed_color 仅在首次读取时兜底。 */
+        val PaletteId = stringPreferencesKey("palette_id")
         val SeedColor = stringPreferencesKey("seed_color")
+        val WallpaperPath = stringPreferencesKey("wallpaper_path")
+        val SurfaceOpacity = floatPreferencesKey("surface_opacity")
+        val ColorSpec = stringPreferencesKey("color_spec")
         val Language = stringPreferencesKey("language")
         val HistoryDisplayMode = stringPreferencesKey("history_display_mode")
         val ReviewSfxVolume = floatPreferencesKey("review_sfx_volume")
         val RevealInterval = floatPreferencesKey("reveal_interval")
         val ReviewSfxMuted = booleanPreferencesKey("review_sfx_muted")
         val IgnoredVersions = stringPreferencesKey("ignored_update_versions")
-        val HapticsEnabled = booleanPreferencesKey("haptics_enabled")
-        val AnimationsEnabled = booleanPreferencesKey("animations_enabled")
+        val LegacyWebViewMigrated = booleanPreferencesKey("legacy_webview_migrated")
     }
 
     companion object {

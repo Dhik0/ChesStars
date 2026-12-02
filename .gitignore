@@ -15,3 +15,6 @@
 local.properties
 .kotlin
 .workbuddy-ai
+*.keystore
+*.jks
+keystore.properties

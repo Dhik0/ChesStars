@@ -23,20 +23,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -48,33 +47,36 @@ import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.UploadFile
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -89,12 +91,17 @@ private const val REPOSITORY_URL = "https://github.com/Dhik0/ChesStars"
 private const val CHANGELOG_URL = "https://github.com/Dhik0/ChesStars/releases"
 private const val DISCORD_URL = "https://discord.gg/RXM7E5e4U"
 private const val QQ_GROUP_URL = "https://qm.qq.com/q/yJm7ocJ5fO"
-private const val FAN_CONTENT_POLICY_URL = "https://www.supercell.com/fan-content-policy"
 
 /* ---------------- 尺寸与节奏 ---------------- */
 
 /** Hero 占视口高度的比例：跟着屏幕高度走，标准屏与超高屏的首屏留白一致。 */
 private const val HeroHeightFraction = 0.74f
+
+/** 列表上滑这么多距离后，Hero 完全淡出。 */
+private val HeroFadeDistance = 180.dp
+
+/** 淡出末段 Hero 内容的收缩量，6% 刚好读作「原地退后」，不会像被吸走。 */
+private const val HeroContentFadeScale = 0.06f
 
 /**
  * 流光比 Hero 多铺出去的高度。
@@ -129,8 +136,8 @@ private val RowIconSize = 24.dp
 private val RowTrailingSize = 22.dp
 private val RowContentGap = 16.dp
 
-/** 开发者头像徽章直径。 */
-private val AboutAvatarSize = 54.dp
+/** 开发者头像直径。 */
+private val AboutAvatarSize = 48.dp
 
 /** 禁用态文字透明度，与 M3 的 disabled 一档。 */
 private const val DisabledTextAlpha = 0.38f
@@ -165,9 +172,9 @@ private val ColorScheme.isDarkScheme: Boolean
 /**
  * 「关于」页。
  *
- * 版面是「按视口比例撑开的 Hero + 分组卡片」：Hero 高度取视口的 [HeroHeightFraction]，
- * 流光的尾巴再往下多铺 [AuroraOverflow]，一直铺到「开发者」卡片身后才收进底色，
- * 首屏底部因此刚好只露出「开发者」分组，「讨论」及后续分组留在下方滚动区。
+ * 双层结构：底层 Hero 钉在首屏 [HeroHeightFraction] 高度的中央，上层列表带一段等高
+ * 透明占位，首屏看起来和以前一样，但滚动时卡片从 Hero 上方掠过，Hero 自己不跟着上移、
+ * 也不会撞进状态栏。上滑 [HeroFadeDistance] 时 Hero 原地淡出并轻微收缩。
  */
 @Composable
 fun AboutScreen(
@@ -177,6 +184,7 @@ fun AboutScreen(
     onImportBackupText: (String) -> Unit,
     onBackupMessage: (String) -> Unit,
     onCheckUpdate: () -> Unit,
+    onOpenCitations: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -186,93 +194,105 @@ fun AboutScreen(
         onImportBackupText = onImportBackupText,
         onBackupMessage = onBackupMessage,
     )
-    var showCitations by remember { mutableStateOf(false) }
-    // 头像徽章取开发者名首字母，避免把字母硬编码进代码。
-    val developerInitial = stringResource(R.string.about_developer_name).take(1).uppercase()
 
-    PageSurface(modifier = modifier) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 24.dp),
-        ) {
-            item(key = "hero") {
-                HeroSection(
-                    currentVersion = currentVersion,
-                    modifier = Modifier.fillParentMaxHeight(HeroHeightFraction),
-                )
-            }
-
-            item(key = "developer") {
-                AboutGroup(title = stringResource(R.string.about_group_developer)) {
-                    developer(
-                        initial = developerInitial,
-                        title = stringResource(R.string.about_developer_name),
-                        subtitle = stringResource(R.string.about_developer_handle),
-                        onClick = { context.openUrl(DEVELOPER_URL, openFailedMessage) },
-                    )
-                }
-            }
-
-            item(key = "discussion") {
-                AboutGroup(title = stringResource(R.string.about_group_discussion)) {
-                    external(
-                        icon = Icons.Outlined.Forum,
-                        title = stringResource(R.string.about_discord),
-                        onClick = { context.openUrl(DISCORD_URL, openFailedMessage) },
-                    )
-                    external(
-                        icon = Icons.Outlined.Groups,
-                        title = stringResource(R.string.about_qq_group),
-                        onClick = { context.openUrl(QQ_GROUP_URL, openFailedMessage) },
-                    )
-                }
-            }
-
-            item(key = "app_data") {
-                AboutGroup(title = stringResource(R.string.about_group_app_data)) {
-                    action(
-                        icon = Icons.Outlined.UploadFile,
-                        title = stringResource(R.string.settings_backup_export),
-                        onClick = backupActions.export,
-                    )
-                    action(
-                        icon = Icons.Outlined.Download,
-                        title = stringResource(R.string.settings_backup_import),
-                        onClick = backupActions.import,
-                    )
-                    action(
-                        icon = Icons.Outlined.SystemUpdate,
-                        title = stringResource(R.string.settings_check_update),
-                        inProgress = checkingUpdate,
-                        onClick = onCheckUpdate,
-                    )
-                }
-            }
-
-            item(key = "project") {
-                AboutGroup(title = stringResource(R.string.about_group_project)) {
-                    external(
-                        icon = Icons.Outlined.Code,
-                        title = stringResource(R.string.about_repository),
-                        onClick = { context.openUrl(REPOSITORY_URL, openFailedMessage) },
-                    )
-                    external(
-                        icon = Icons.Outlined.NewReleases,
-                        title = stringResource(R.string.about_changelog),
-                        onClick = { context.openUrl(CHANGELOG_URL, openFailedMessage) },
-                    )
-                    action(
-                        icon = Icons.Outlined.FormatQuote,
-                        title = stringResource(R.string.about_citations),
-                        onClick = { showCitations = true },
-                    )
-                }
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val fadeDistancePx = remember(density) { with(density) { HeroFadeDistance.toPx() } }
+    // 只在图形层里读这个值：滚动只改 State，不触发任何 Composable 重组。
+    val heroFade = remember(listState, fadeDistancePx) {
+        derivedStateOf {
+            if (listState.firstVisibleItemIndex > 0) {
+                1f
+            } else {
+                (listState.firstVisibleItemScrollOffset / fadeDistancePx).coerceIn(0f, 1f)
             }
         }
     }
 
-    if (showCitations) {
-        CitationsDialog(onDismiss = { showCitations = false })
+    PageSurface(modifier = modifier) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            HeroLayer(
+                currentVersion = currentVersion,
+                fadeProgress = heroFade,
+            )
+
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+            ) {
+                // 透明占位顶掉原先 Hero 的排版高度，卡片仍从首屏底部开始。
+                item(key = "hero_spacer") {
+                    Spacer(modifier = Modifier.fillParentMaxHeight(HeroHeightFraction))
+                }
+
+                item(key = "developer") {
+                    AboutGroup(title = stringResource(R.string.about_group_developer)) {
+                        developer(
+                            title = stringResource(R.string.about_developer_name),
+                            subtitle = stringResource(R.string.about_developer_handle),
+                            onClick = { context.openUrl(DEVELOPER_URL, openFailedMessage) },
+                        )
+                    }
+                }
+
+                item(key = "discussion") {
+                    AboutGroup(title = stringResource(R.string.about_group_discussion)) {
+                        external(
+                            icon = Icons.Outlined.Forum,
+                            title = stringResource(R.string.about_discord),
+                            onClick = { context.openUrl(DISCORD_URL, openFailedMessage) },
+                        )
+                        external(
+                            icon = Icons.Outlined.Groups,
+                            title = stringResource(R.string.about_qq_group),
+                            onClick = { context.openUrl(QQ_GROUP_URL, openFailedMessage) },
+                        )
+                    }
+                }
+
+                item(key = "app_data") {
+                    AboutGroup(title = stringResource(R.string.about_group_app_data)) {
+                        action(
+                            icon = Icons.Outlined.UploadFile,
+                            title = stringResource(R.string.settings_backup_export),
+                            onClick = backupActions.export,
+                        )
+                        action(
+                            icon = Icons.Outlined.Download,
+                            title = stringResource(R.string.settings_backup_import),
+                            onClick = backupActions.import,
+                        )
+                        action(
+                            icon = Icons.Outlined.SystemUpdate,
+                            title = stringResource(R.string.settings_check_update),
+                            inProgress = checkingUpdate,
+                            onClick = onCheckUpdate,
+                        )
+                    }
+                }
+
+                item(key = "project") {
+                    AboutGroup(title = stringResource(R.string.about_group_project)) {
+                        external(
+                            icon = Icons.Outlined.Code,
+                            title = stringResource(R.string.about_repository),
+                            onClick = { context.openUrl(REPOSITORY_URL, openFailedMessage) },
+                        )
+                        external(
+                            icon = Icons.Outlined.NewReleases,
+                            title = stringResource(R.string.about_changelog),
+                            onClick = { context.openUrl(CHANGELOG_URL, openFailedMessage) },
+                        )
+                        action(
+                            icon = Icons.Outlined.FormatQuote,
+                            title = stringResource(R.string.about_citations),
+                            onClick = onOpenCitations,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -281,19 +301,24 @@ fun AboutScreen(
 /**
  * 首屏 Hero：实色流光打底，纯白标记居中，下方是应用名与版本号。
  *
- * 高度由调用方用 `fillParentMaxHeight` 按视口比例给出；流光层用 `requiredHeight`
- * 比 Hero 多铺 [AuroraOverflow]，越过 Hero 的下边界盖到「开发者」分组身后 ——
- * 分组标题与卡片间隙透出的是同一层渐变，不会出现一条横向的色块断层。
+ * 这一层固定在列表下方，高度取视口的 [HeroHeightFraction]；流光用 `requiredHeight`
+ * 多铺 [AuroraOverflow]，越过 Hero 下边界盖到「开发者」卡片身后，不会出现横向断层。
+ * 内容在 Hero 内垂直居中，状态栏由 `statusBarsPadding` 让开。
  *
- * 内容在 Hero 内垂直居中（状态栏算在 Hero 高度里，靠 `statusBarsPadding` 避让），
- * 首屏的视觉重心因此落在 Logo 与流光上，而不是顶部的一条色带。
+ * 渐隐只改图形层属性：流光淡出，内容同时淡出并按 [HeroContentFadeScale] 收缩，
+ * 全程不参与重组，也不产生位移 —— Hero 始终待在首屏自己的位置上。
  */
 @Composable
-private fun HeroSection(
+private fun HeroLayer(
     currentVersion: String,
+    fadeProgress: State<Float>,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .fillMaxHeight(HeroHeightFraction),
+    ) {
         val heroHeight = maxHeight
         val backdropHeight = heroHeight + AuroraOverflow
         // 收口起点按 Hero 自身高度算，再折算成整块流光的高度比例：
@@ -308,7 +333,8 @@ private fun HeroSection(
             fadeStart = fadeStart,
             modifier = Modifier
                 .fillMaxWidth()
-                .requiredHeight(backdropHeight),
+                .requiredHeight(backdropHeight)
+                .graphicsLayer { alpha = 1f - fadeProgress.value },
         )
 
         Column(
@@ -316,7 +342,13 @@ private fun HeroSection(
                 .fillMaxWidth()
                 .height(heroHeight)
                 .statusBarsPadding()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 24.dp)
+                .graphicsLayer {
+                    val progress = fadeProgress.value
+                    alpha = 1f - progress
+                    scaleX = 1f - HeroContentFadeScale * progress
+                    scaleY = 1f - HeroContentFadeScale * progress
+                },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -640,16 +672,14 @@ private class AboutGroupScope {
 
     internal val rows = mutableListOf<@Composable () -> Unit>()
 
-    /** 开发者行：首字母徽章 + 名字 + 账号，整张卡只有这一条，是页面的视觉主锚点。 */
+    /** 开发者行：真实头像 + 名字 + 账号，整张卡只有这一条，是页面的视觉主锚点。 */
     fun developer(
-        initial: String,
         title: String,
         subtitle: String,
         onClick: () -> Unit,
     ) {
         rows += {
             DeveloperRow(
-                initial = initial,
                 title = title,
                 subtitle = subtitle,
                 onClick = onClick,
@@ -733,13 +763,12 @@ private fun AboutGroup(
 }
 
 /**
- * 开发者行：54dp 首字母徽章 + 名字 / 账号，右侧外链图标。
+ * 开发者行：48dp 真实头像 + 名字 / 账号，右侧外链图标。
  *
  * 比常规行高出一档（18dp 内边距、18sp 名字），作为整页的视觉主锚点。
  */
 @Composable
 private fun DeveloperRow(
-    initial: String,
     title: String,
     subtitle: String,
     onClick: () -> Unit,
@@ -754,7 +783,7 @@ private fun DeveloperRow(
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        InitialAvatar(initial)
+        DeveloperAvatar()
 
         Spacer(modifier = Modifier.width(RowContentGap))
 
@@ -851,109 +880,24 @@ private fun AboutRow(
 }
 
 /**
- * 首字母头像徽章：`primaryContainer` 圆形底 + 加粗首字母。
- *
- * 比默认人形图标更有辨识度，也不用引入额外的图片资源。
+ * 开发者真实头像：圆形裁剪，拉伸填满，不再用首字母占位。
  */
 @Composable
-private fun InitialAvatar(initial: String) {
-    Box(
+private fun DeveloperAvatar() {
+    Image(
+        painter = painterResource(R.drawable.avatar_dhiko),
+        contentDescription = null,
         modifier = Modifier
             .size(AboutAvatarSize)
-            .background(
-                color = MaterialTheme.colorScheme.primaryContainer,
-                shape = CircleShape,
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = initial,
-            fontSize = 20.sp,
-            lineHeight = 24.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
-    }
-}
-
-/* ---------------- 引用弹窗 ---------------- */
-
-/**
- * 「引用」弹窗：数据来源 / 粉丝内容政策 / 开源组件三段。
- *
- * 正文按屏高的一半封顶并允许滚动 —— 三套语言里中文最短、英文最长，固定高度
- * 要么在英文下溢出、要么在中文下留一大片空白。
- */
-@Composable
-private fun CitationsDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val openFailedMessage = stringResource(R.string.about_open_failed)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.about_citations)) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .heightIn(max = 380.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                CitationSection(
-                    title = stringResource(R.string.about_citations_sources_title),
-                    body = stringResource(R.string.about_citations_sources_body),
-                )
-                CitationSection(
-                    title = stringResource(R.string.about_citations_policy_title),
-                    body = stringResource(R.string.about_citations_policy_body),
-                ) {
-                    TextButton(
-                        onClick = { context.openUrl(FAN_CONTENT_POLICY_URL, openFailedMessage) },
-                        contentPadding = PaddingValues(horizontal = 0.dp),
-                    ) {
-                        Text(stringResource(R.string.about_citations_policy_link))
-                    }
-                }
-                CitationSection(
-                    title = stringResource(R.string.about_citations_oss_title),
-                    body = stringResource(R.string.about_citations_oss_body),
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.action_close))
-            }
-        },
+            .clip(CircleShape),
+        contentScale = ContentScale.Crop,
     )
 }
 
-/** 弹窗里的一段：小标题 + 正文 + 可选的动作（政策外链）。 */
-@Composable
-private fun CitationSection(
-    title: String,
-    body: String,
-    action: (@Composable () -> Unit)? = null,
-) {
-    Column(modifier = Modifier.padding(bottom = 16.dp)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-        action?.invoke()
-    }
-}
-
 /**
- * 安全跳转：没有可处理的 Activity 时用 Toast 兜底。
+ * 安全跳转：没有可处理的 Activity 时用 Toast 兜底。引用二级页复用同一条路径。
  */
-private fun Context.openUrl(url: String, failedMessage: String) {
+internal fun Context.openUrl(url: String, failedMessage: String) {
     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
     try {
         startActivity(intent)

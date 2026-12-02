@@ -151,8 +151,8 @@ class UpdateChecker(
      * 避免把半截配置（例如没有 apkUrl）当成有效更新推给用户。
      *
      * 版本号优先取平台专属字段 [PLATFORM_VERSION_FIELD]：同一份清单同时描述 Web 与原生，
-     * 通用 `version` 是 Web 产品线的版本（2.x），原生是 3.x。只在平台字段缺失时才回退通用字段，
-     * 否则 Web 一旦升到 2.2.0，原生 3.0.0 会被当成「有新版本」反复弹窗。
+     * 通用 `version` 是 Web 产品线的版本（2.x），原生走独立版本线。只在平台字段缺失时才回退通用字段，
+     * 否则 Web 一旦升到 2.2.0，原生版本会被当成「有新版本」反复弹窗。
      */
     private fun parseManifest(json: JSONObject): VersionManifest {
         val version = resolvePlatformVersion(json)

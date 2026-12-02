@@ -2,13 +2,19 @@ package com.brawldraft.assistant.ui.screens.history
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +45,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -56,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,11 +84,26 @@ import com.brawldraft.assistant.ui.image.BrawlerAvatar
 import com.brawldraft.assistant.ui.image.ModeIcon
 import com.brawldraft.assistant.ui.theme.SemanticColors
 import com.brawldraft.assistant.ui.theme.TeamColors
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-/** 评级角标揭晓 / 收回的时长。 */
+/** 评级角标底框与描边的出现时长。 */
 private const val REVEAL_BADGE_MS = 200
-private const val REVEAL_BADGE_EXIT_MS = 140
+/** 妙手外圈波纹的单次时长（项目动效上限 250ms）。 */
+private const val BRILLIANT_FX_MS = 220
+/**
+ * 评级角标揭晓动画，数值直接取自旧版 Web 的 `tailwind.config.js`：
+ * `grade-pop 340ms cubic-bezier(0.2, 0.9, 0.3, 1.35) both`，
+ * 关键帧 `scale(0.4) rotate(-10°)` / `opacity 0` → 60% `scale(1.14) rotate(3°)` / `opacity 1`
+ * → 100% `scale(1) rotate(0°)` / `opacity 1`。
+ *
+ * 注：AGENTS.md 规定过渡动画 150~250ms；这里按用户要求完整还原旧版数值。
+ */
+private const val GRADE_POP_MS = 340
+private val GradePopEasing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1.35f)
+/** 旧版 60% 关键帧所在时刻。 */
+private const val GRADE_POP_OVERSHOOT_MS = 204
 
 /**
  * 局后技术复盘浮层（我方 + 敌方 6 人）。
@@ -90,6 +113,7 @@ private const val REVEAL_BADGE_EXIT_MS = 140
  * 每档按「得分展示间隔」的节奏揭晓（默认 0.8 秒）；还没演完时点列表区可以直接全部亮出来。
  *
  * 声音按评级分发：某个评级在设置里配过音效就播它，而预设默认只在 `!!` 出声。
+ * 妙手揭晓时额外给卡片青色描边、角标弹跳波纹，并在总览下方浮出一条通报。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,16 +143,38 @@ fun MatchReviewSheet(
     }
 
     var revealed by remember(review.recordId) { mutableIntStateOf(0) }
+    /** 每张妙手卡片的特效计数：+1 即重放徽章弹跳与波纹。 */
+    var fxNonces by remember(review.recordId) { mutableStateOf(emptyMap<String, Int>()) }
+    /** 顶部通报条：后揭晓的妙手替换前一个，与角标同时出现。 */
+    var bannerPlayer by remember(review.recordId) { mutableStateOf<PlayerReview?>(null) }
+    var revealJob by remember(review.recordId) { mutableStateOf<Job?>(null) }
 
-    // 逐个揭晓：到点弹角标并按评级发声
+    // 逐个揭晓：角标起播、发声、妙手特效与旧版同帧触发
     LaunchedEffect(rated, revealIntervalMs) {
         revealed = 0
-        val step = revealIntervalMs.coerceIn(100, 4000)
-        rated.forEachIndexed { position, player ->
-            delay(step.toLong())
-            revealed = position + 1
-            val grade = player.grade ?: return@forEachIndexed
-            if (!muted) onPlaySfx(grade)
+        revealJob = null
+        val step = revealIntervalMs.coerceIn(100, 4000).toLong()
+        val job = launch {
+            rated.forEachIndexed { position, player ->
+                delay(step)
+                revealed = position + 1
+                val grade = player.grade ?: return@forEachIndexed
+                if (!muted) onPlaySfx(grade)
+                if (grade == GradeTier.Brilliant) {
+                    val key = cardKey(player)
+                    fxNonces = fxNonces + (key to (fxNonces[key] ?: 0) + 1)
+                    bannerPlayer = player
+                }
+            }
+        }
+        revealJob = job
+    }
+
+    /** 还没演完就点一下：取消剩余揭晓，全员立刻亮出来。 */
+    val skipReveal = {
+        if (revealed < rated.size) {
+            revealJob?.cancel()
+            revealed = rated.size
         }
     }
 
@@ -177,7 +223,9 @@ fun MatchReviewSheet(
                     ) {
                         Text(
                             text = score.label,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontFeatureSettings = "tnum",
+                            ),
                             fontWeight = FontWeight.Bold,
                             color = if (win) SemanticColors.CounterGood else SemanticColors.CounterBad,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -212,12 +260,40 @@ fun MatchReviewSheet(
             // 对局总览：双色均分 + 本局出现过的档位汇总
             Overview(review = review)
 
+            Spacer(Modifier.height(6.dp))
+
+            // 妙手通报：挂在汇总区下方、滚动区之外，揭晓时淡入，不挤动列表
+            AnimatedVisibility(
+                visible = bannerPlayer != null,
+                enter = fadeIn(tween(BRILLIANT_FX_MS)) +
+                    slideInVertically(
+                        initialOffsetY = { -it / 2 },
+                        animationSpec = tween(BRILLIANT_FX_MS),
+                    ),
+                exit = fadeOut(tween(BRILLIANT_FX_MS)),
+            ) {
+                val player = bannerPlayer
+                if (player != null) {
+                    BrilliantBanner(
+                        index = index,
+                        player = player,
+                        languageTag = languageTag,
+                    )
+                }
+            }
+
             Spacer(Modifier.height(8.dp))
 
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .verticalScroll(rememberScrollState())
+                    // 揭晓未完成时点列表区直接全亮（妙手角标自己的点击不落到这里）
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = skipReveal,
+                    )
                     .padding(horizontal = 16.dp),
             ) {
                 TeamHeader(
@@ -230,6 +306,7 @@ fun MatchReviewSheet(
                         player = player,
                         languageTag = languageTag,
                         revealed = revealed > (revealIndexOf[cardKey(player)] ?: -1),
+                        fxNonce = fxNonces[cardKey(player)] ?: 0,
                     )
                 }
 
@@ -246,6 +323,7 @@ fun MatchReviewSheet(
                             player = player,
                             languageTag = languageTag,
                             revealed = revealed > (revealIndexOf[cardKey(player)] ?: -1),
+                            fxNonce = fxNonces[cardKey(player)] ?: 0,
                         )
                     }
                 } else {
@@ -289,6 +367,57 @@ fun MatchReviewSheet(
 /** 卡片的稳定标识（同一英雄在同一侧不会重复）。 */
 private fun cardKey(player: PlayerReview): String = "${player.side.name}-${player.brawlerId}"
 
+/** 妙手通报条：头像 + 名称 + `!! 妙手` 胶囊，配色取评级的语义青色。 */
+@Composable
+private fun BrilliantBanner(
+    index: MetaIndex,
+    player: PlayerReview,
+    languageTag: String,
+) {
+    val color = SemanticColors.grade(GradeTier.Brilliant)
+    val brawler = index.brawlerById[player.brawlerId]
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = color.copy(alpha = 0.12f),
+        border = BorderStroke(width = 1.dp, color = color.copy(alpha = 0.5f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BrawlerAvatar(
+                avatarAsset = brawler?.avatarAsset,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = brawler?.names?.forLanguageTag(languageTag) ?: "#${player.brawlerId}",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Surface(color = color.copy(alpha = 0.18f), shape = CircleShape) {
+                Text(
+                    text = "${GradeTier.Brilliant.symbol} ${stringResource(R.string.grade_brilliant)}",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = color,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun Overview(review: MatchReview) {
     val gradeSummary = remember(review) {
@@ -297,6 +426,7 @@ private fun Overview(review: MatchReview) {
             if (count == 0) null else tier to count
         }
     }
+    val hasCompare = review.enemyAvgScore != null
 
     Column(
         modifier = Modifier
@@ -309,13 +439,13 @@ private fun Overview(review: MatchReview) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             AvgBlock(
                 label = stringResource(
-                    if (review.enemyAvgScore != null) R.string.review_ally_team else R.string.review_team_avg,
+                    if (hasCompare) R.string.review_ally_team else R.string.review_team_avg,
                 ),
                 value = review.allyAvgScore,
                 color = TeamColors.Ally,
-                modifier = Modifier.weight(1f),
+                modifier = if (hasCompare) Modifier.weight(1f) else Modifier.fillMaxWidth(),
             )
-            if (review.enemyAvgScore != null) {
+            if (hasCompare) {
                 Text(
                     text = "vs",
                     style = MaterialTheme.typography.labelSmall,
@@ -350,7 +480,9 @@ private fun Overview(review: MatchReview) {
                             Spacer(Modifier.width(3.dp))
                             Text(
                                 text = "$count",
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontFeatureSettings = "tnum",
+                                ),
                                 color = color,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -359,7 +491,6 @@ private fun Overview(review: MatchReview) {
                 }
             }
         }
-
     }
 }
 
@@ -370,18 +501,30 @@ private fun AvgBlock(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = color.copy(alpha = 0.8f),
-        )
-        Text(
-            text = value?.toString() ?: "—",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = color,
-        )
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        color = color.copy(alpha = 0.10f),
+        border = BorderStroke(width = 1.dp, color = color.copy(alpha = 0.45f)),
+    ) {
+        Column(
+            modifier = Modifier.padding(vertical = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = color.copy(alpha = 0.8f),
+            )
+            Text(
+                text = value?.toString() ?: "—",
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontFeatureSettings = "tnum",
+                ),
+                fontWeight = FontWeight.Bold,
+                color = color,
+            )
+        }
     }
 }
 
@@ -413,16 +556,24 @@ private fun PlayerCard(
     player: PlayerReview,
     languageTag: String,
     revealed: Boolean,
+    fxNonce: Int,
 ) {
     val brawler = index.brawlerById[player.brawlerId]
     val ally = player.side == DraftSide.ALLY
-    val accent = if (ally) TeamColors.Ally else TeamColors.Enemy
+    val brilliant = player.grade == GradeTier.Brilliant && revealed
+    val outline = if (brilliant) {
+        SemanticColors.grade(GradeTier.Brilliant)
+    } else {
+        MaterialTheme.colorScheme.outlineVariant
+    }
 
+    // 每人一张独立卡片：细描边 + 圆角把头像/评级与下方指标格同其他人明确隔开
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 3.dp),
-        shape = RoundedCornerShape(12.dp),
+            .padding(vertical = 5.dp),
+        shape = RoundedCornerShape(24.dp),
+        border = BorderStroke(width = 1.dp, color = outline),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         ),
@@ -465,7 +616,9 @@ private fun PlayerCard(
                     player.score?.let { score ->
                         Text(
                             text = "${stringResource(R.string.review_score_label)} $score",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontFeatureSettings = "tnum",
+                            ),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -473,7 +626,7 @@ private fun PlayerCard(
 
                 val grade = player.grade
                 if (grade != null) {
-                    GradeBadge(tier = grade, revealed = revealed)
+                    GradeBadge(tier = grade, revealed = revealed, fxNonce = fxNonce)
                 } else {
                     Text(
                         text = stringResource(R.string.review_no_data),
@@ -591,12 +744,16 @@ private fun PlayerCard(
                 ) {
                     Text(
                         text = "${stringResource(R.string.review_dmg_share)} ${(damageShare * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFeatureSettings = "tnum",
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         text = "${stringResource(R.string.review_kill_share)} ${(killShare * 100).toInt()}%",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFeatureSettings = "tnum",
+                        ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -666,6 +823,7 @@ private fun StatCell(
         )
         Text(
             text = value,
+            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
             fontSize = 12.sp,
             lineHeight = 14.sp,
             fontWeight = FontWeight.SemiBold,
@@ -674,12 +832,18 @@ private fun StatCell(
     }
 }
 
-/** 评级角标：方块里只放符号，名称交给右上角的评级说明弹窗。 */
+/**
+ * 评级角标：方块里只放符号，名称交给右上角的评级说明弹窗。
+ *
+ * 揭晓动画逐项还原旧版 Web 的 `grade-pop`：缩放 / 倾斜 / 不透明度三条
+ * [Animatable] 并行驱动 [graphicsLayer]，0.4 倍 -10° 起、60% 到 1.14 倍 3°、
+ * 340ms 落到 1 倍 0°，全程 cubic-bezier(0.2, 0.9, 0.3, 1.35)。
+ * 音效由父级在揭晓当帧触发，与旧版一致。
+ */
 @Composable
-private fun GradeBadge(tier: GradeTier, revealed: Boolean) {
+private fun GradeBadge(tier: GradeTier, revealed: Boolean, fxNonce: Int) {
     val color = SemanticColors.grade(tier)
-    // 揭晓的那一刻，底框先淡上来，符号再从 0.88 缩放落位——
-    // 单个角标的「啪」一下亮出来是这个浮层唯一的节奏点，值得多给 40ms。
+    val brilliant = tier == GradeTier.Brilliant
     val containerColor by animateColorAsState(
         targetValue = if (revealed) color.copy(alpha = 0.16f) else Color.Transparent,
         animationSpec = tween(REVEAL_BADGE_MS, easing = FastOutSlowInEasing),
@@ -690,6 +854,64 @@ private fun GradeBadge(tier: GradeTier, revealed: Boolean) {
         animationSpec = tween(REVEAL_BADGE_MS, easing = FastOutSlowInEasing),
         label = "gradeBadgeBorder",
     )
+
+    val stampScale = remember { Animatable(0.4f) }
+    val stampTilt = remember { Animatable(-10f) }
+    val stampAlpha = remember { Animatable(0f) }
+    LaunchedEffect(revealed) {
+        if (!revealed) {
+            stampScale.snapTo(0.4f)
+            stampTilt.snapTo(-10f)
+            stampAlpha.snapTo(0f)
+            return@LaunchedEffect
+        }
+        // 从旧版 0% 关键帧起播，动画结束后停在 100% 状态（fill-mode both）
+        stampScale.snapTo(0.4f)
+        stampTilt.snapTo(-10f)
+        stampAlpha.snapTo(0f)
+        launch {
+            stampScale.animateTo(
+                targetValue = 1f,
+                animationSpec = keyframes {
+                    durationMillis = GRADE_POP_MS
+                    0.4f at 0 using GradePopEasing
+                    1.14f at GRADE_POP_OVERSHOOT_MS using GradePopEasing
+                    1f at GRADE_POP_MS
+                },
+            )
+        }
+        launch {
+            stampTilt.animateTo(
+                targetValue = 0f,
+                animationSpec = keyframes {
+                    durationMillis = GRADE_POP_MS
+                    -10f at 0 using GradePopEasing
+                    3f at GRADE_POP_OVERSHOOT_MS using GradePopEasing
+                    0f at GRADE_POP_MS
+                },
+            )
+        }
+        launch {
+            stampAlpha.animateTo(
+                targetValue = 1f,
+                animationSpec = keyframes {
+                    durationMillis = GRADE_POP_MS
+                    0f at 0 using GradePopEasing
+                    1f at GRADE_POP_OVERSHOOT_MS using GradePopEasing
+                    1f at GRADE_POP_MS
+                },
+            )
+        }
+    }
+
+    // 妙手专属外圈波纹：父级在揭晓当帧递增 fxNonce，这里直接起播
+    val ripple = remember { Animatable(0f) }
+    LaunchedEffect(brilliant, revealed, fxNonce) {
+        if (!brilliant || !revealed) return@LaunchedEffect
+        ripple.snapTo(0f)
+        ripple.animateTo(1f, tween(BRILLIANT_FX_MS, easing = FastOutSlowInEasing))
+    }
+
     Surface(
         color = containerColor,
         shape = RoundedCornerShape(8.dp),
@@ -699,13 +921,30 @@ private fun GradeBadge(tier: GradeTier, revealed: Boolean) {
             modifier = Modifier.size(38.dp),
             contentAlignment = Alignment.Center,
         ) {
-            AnimatedVisibility(
-                visible = revealed,
-                enter = scaleIn(
-                    initialScale = 0.88f,
-                    animationSpec = tween(REVEAL_BADGE_MS, easing = FastOutSlowInEasing),
-                ) + fadeIn(tween(REVEAL_BADGE_MS, easing = FastOutSlowInEasing)),
-                exit = fadeOut(tween(REVEAL_BADGE_EXIT_MS, easing = FastOutSlowInEasing)),
+            if (brilliant) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            val progress = ripple.value
+                            scaleX = 1f + progress * 0.55f
+                            scaleY = 1f + progress * 0.55f
+                            alpha = (1f - progress) * stampAlpha.value
+                        }
+                        .border(
+                            width = 2.dp,
+                            color = color.copy(alpha = 0.85f),
+                            shape = RoundedCornerShape(10.dp),
+                        ),
+                )
+            }
+            Box(
+                modifier = Modifier.graphicsLayer {
+                    scaleX = stampScale.value
+                    scaleY = stampScale.value
+                    rotationZ = stampTilt.value
+                    alpha = stampAlpha.value
+                },
             ) {
                 GradeGlyph(tier = tier, size = 18)
             }

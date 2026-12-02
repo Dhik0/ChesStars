@@ -7,7 +7,7 @@
 **一款轻量、离线优先的荒野乱斗排位 BP 助手，基于 3v3 回归与对称克制建模——现以 Kotlin + Jetpack Compose 重写为原生 Android 应用。**
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#从源码构建)
+[![Platform](https://img.shields.io/badge/platform-Android%209%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#从源码构建)
 [![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#技术栈)
 [![Status](https://img.shields.io/badge/status-开发中-orange?style=flat-square)](#项目状态)
 ![Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?color=brightgreen)
@@ -88,7 +88,7 @@
 | 导航 | `navigation-compose`，配合预测性返回手势 |
 | 持久化 | 设置用 DataStore Preferences，战绩用本地 JSON |
 | 数据 | `assets/` 内置 JSON 数据集——英雄、地图、模式、Meta |
-| 构建 | AGP 9.5 · Gradle 9.6（wrapper）· compileSdk 37 · minSdk 24 |
+| 构建 | AGP 9.5 · Gradle 9.6（wrapper）· compileSdk 37 · minSdk 28 |
 
 代码库对自身有几条硬性约束：
 
@@ -100,7 +100,7 @@
 
 ## 从源码构建
 
-需要 **JDK 17+** 和安装了 **API 37 的 Android SDK**。Gradle 9.6 由 wrapper 自动下载。
+需要 **JDK 17+** 和安装了 **API 37 的 Android SDK**。最低支持 Android 9（API 28）。Gradle 9.6 由 wrapper 自动下载。
 
 ```bash
 git clone https://github.com/Dhik0/ChesStars.git
@@ -118,6 +118,13 @@ cd ChesStars
 ```
 
 Debug 包输出在 `app/build/outputs/apk/debug/`。用 Android Studio 打开工程也一样，首次导入会自动同步 wrapper 与版本目录。
+
+Release 构建输出 unsigned APK，需单独签名。密钥路径、lineage、签名命令和回滚方式见 [docs/signing.md](docs/signing.md)。
+
+```powershell
+.\gradlew.bat assembleRelease
+.\scripts\sign-release.ps1 -ApkPath "app\build\outputs\apk\release\app-release-unsigned.apk"
+```
 
 ## 项目结构
 

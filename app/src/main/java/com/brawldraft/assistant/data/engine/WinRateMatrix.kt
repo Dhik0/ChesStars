@@ -1,5 +1,6 @@
 package com.brawldraft.assistant.data.engine
 
+import androidx.compose.runtime.Immutable
 import com.brawldraft.assistant.data.model.BrawlMeta
 import com.brawldraft.assistant.data.model.MatchupTuple
 
@@ -15,6 +16,7 @@ enum class MatchupSource {
 /**
  * 查表单元格：[deltaPp] 单位为百分点（+ 表示 minId 占优），[nEff] 为有效样本量。
  */
+@Immutable
 data class MatchupCell(
     val deltaPp: Double,
     val nEff: Double,
@@ -23,6 +25,7 @@ data class MatchupCell(
 /**
  * 一次查表结果。
  */
+@Immutable
 data class MatchupHit(
     val deltaPp: Double,
     val nEff: Double,
@@ -48,6 +51,7 @@ typealias MatchupTable = Map<Long, MatchupCell>
  * **命中即有效**：`deltaPp == 0.0`（五五开）也返回记录，调用方不得用真假值判空；
  * 只有三层都没命中才返回 null。
  */
+@Immutable
 class WinRateMatrix private constructor(
     private val mapTables: Map<String, MatchupTable>,
     private val modeTables: Map<String, MatchupTable>,

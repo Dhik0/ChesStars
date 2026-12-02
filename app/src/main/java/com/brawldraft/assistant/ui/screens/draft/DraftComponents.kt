@@ -112,6 +112,9 @@ private const val BAN_DIM_ALPHA = 0.65f
 /** 被 Ban 头像的去色滤镜（饱和度归零）。 */
 private val BanGrayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
 
+/** 网格小头像的解码上限：原图 170px，压到 128px 后快速滑动时内存占用更低。 */
+private const val GRID_AVATAR_MAX_DIMENSION = 128
+
 @StringRes
 internal fun BrawlerClass.labelRes(): Int = when (this) {
     BrawlerClass.TANK -> R.string.class_tank
@@ -127,6 +130,13 @@ internal fun signedPp(value: Double): String =
     (if (value > 0) "+" else "") + String.format(Locale.US, "%.1f", value)
 
 internal fun formatScore(value: Double): String = String.format(Locale.US, "%.1f", value)
+
+/**
+ * 候选卡片展示口径：无对位时用静态本图分，场上有 Pick 后切到实时动态分。
+ * 详情页顶部用的是同一个 [Candidate.score]，因此有 Pick 时两处数值必然一致。
+ */
+internal fun Candidate.visibleScore(useDynamicScore: Boolean): Double =
+    if (useDynamicScore) score else mapScore
 
 /** 阵营色。 */
 internal fun sideColor(side: DraftSide): Color =
@@ -568,6 +578,7 @@ internal fun BrawlerTile(
     bannedElsewhere: Boolean,
     blocked: Boolean,
     width: Dp,
+    useDynamicScore: Boolean,
     dense: Boolean = false,
     onPick: () -> Unit,
     onLongPress: () -> Unit,
@@ -575,6 +586,7 @@ internal fun BrawlerTile(
 ) {
     val name = brawler?.names?.forLanguageTag(languageTag) ?: candidate.name
     val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
+    val score = candidate.visibleScore(useDynamicScore)
 
     // 头像框必须正方形：格子宽 = 灯条 8dp + 间隙 3dp + 头像，所以行高取 width - 11dp，
     // 头像框正好是 (width - 11) 见方。素材是 1:1 脸部特写，框一扁就会切掉上下半张脸。
@@ -612,6 +624,7 @@ internal fun BrawlerTile(
                             },
                         ),
                     shape = RoundedCornerShape(8.dp),
+                    maxImageDimension = GRID_AVATAR_MAX_DIMENSION,
                 )
                 // 推荐名次角标
                 Surface(
@@ -681,12 +694,15 @@ internal fun BrawlerTile(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = if (candidate.hasData) formatScore(candidate.mapScore) else "—",
+                text = if (candidate.hasData) formatScore(score) else "—",
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFeatureSettings = "tnum",
+                ),
                 fontSize = if (dense) 11.sp else 10.sp,
                 lineHeight = if (dense) 14.sp else 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = if (candidate.hasData) {
-                    SemanticColors.scoreColor(candidate.mapScore, isDark)
+                    SemanticColors.scoreColor(score, isDark)
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -750,14 +766,18 @@ internal fun DraftFilterSection(
             contentPadding = PaddingValues(horizontal = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            item {
+            item(key = "all", contentType = "classFilter") {
                 FilterChip(
                     selected = selectedClass == null,
                     onClick = { onSelectClass(null) },
                     label = { Text(stringResource(R.string.draft_filter_all)) },
                 )
             }
-            items(BrawlerClass.entries) { brawlerClass ->
+            items(
+                BrawlerClass.entries,
+                key = { it.name },
+                contentType = { "classFilter" },
+            ) { brawlerClass ->
                 val color = SemanticColors.brawlerClass(brawlerClass)
                 FilterChip(
                     selected = selectedClass == brawlerClass,

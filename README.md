@@ -7,7 +7,7 @@
 **A lightweight, offline-first Brawl Stars Ranked Draft assistant powered by 3v3 regression and symmetric counter-matchup modeling — rebuilt as a native Android app in Kotlin and Jetpack Compose.**
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
+[![Platform](https://img.shields.io/badge/platform-Android%209%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
 [![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#tech-stack)
 [![Status](https://img.shields.io/badge/status-in%20development-orange?style=flat-square)](#project-status)
 ![Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?color=brightgreen)
@@ -88,7 +88,7 @@ Everything is Compose. There is not a single XML layout file in this repository,
 | Navigation | `navigation-compose`, predictive back |
 | Persistence | DataStore Preferences for settings, on-disk JSON for match history |
 | Data | Bundled JSON dataset in `assets/` — brawlers, maps, modes, meta |
-| Build | AGP 9.5 · Gradle 9.6 (wrapper) · compileSdk 37 · minSdk 24 |
+| Build | AGP 9.5 · Gradle 9.6 (wrapper) · compileSdk 37 · minSdk 28 |
 
 A few rules the codebase holds itself to:
 
@@ -100,7 +100,7 @@ A few rules the codebase holds itself to:
 
 ## Build from source
 
-You need **JDK 17+** and the **Android SDK with API 37** installed. The Gradle wrapper fetches Gradle 9.6 for you.
+You need **JDK 17+** and the **Android SDK with API 37** installed. Minimum supported Android version is 9 (API 28). The Gradle wrapper fetches Gradle 9.6 for you.
 
 ```bash
 git clone https://github.com/Dhik0/ChesStars.git
@@ -118,6 +118,13 @@ cd ChesStars
 ```
 
 The debug APK lands in `app/build/outputs/apk/debug/`. Opening the project in Android Studio works the same way — it syncs the wrapper and the version catalog on first import.
+
+Release builds produce an unsigned APK that must be signed separately. See [docs/signing.md](docs/signing.md) for key material, lineage, signing commands and rollback.
+
+```powershell
+.\gradlew.bat assembleRelease
+.\scripts\sign-release.ps1 -ApkPath "app\build\outputs\apk\release\app-release-unsigned.apk"
+```
 
 ## Project layout
 

@@ -1,6 +1,7 @@
 package com.brawldraft.assistant.ui.image
 
 import android.content.res.AssetManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
@@ -45,19 +46,43 @@ object BrawlerAvatarCache {
     }
 
     /** 同步取缓存，未命中返回 null（供 Compose 首帧避免闪烁）。 */
-    fun peek(path: String): ImageBitmap? = cache.get(path)
+    fun peek(path: String, maxDimension: Int? = null): ImageBitmap? =
+        cache.get(cacheKey(path, maxDimension))
 
-    /** 异步解码并写入缓存。 */
-    suspend fun load(assets: AssetManager, path: String): ImageBitmap? {
-        cache.get(path)?.let { return it }
-        val decoded = withContext(Dispatchers.IO) { decode(assets, path) }
-        if (decoded != null) cache.put(path, decoded)
+    /** 异步解码并写入缓存。[maxDimension] 为 null 时保持原始尺寸。 */
+    suspend fun load(
+        assets: AssetManager,
+        path: String,
+        maxDimension: Int? = null,
+    ): ImageBitmap? {
+        val key = cacheKey(path, maxDimension)
+        cache.get(key)?.let { return it }
+        val decoded = withContext(Dispatchers.IO) { decode(assets, path, maxDimension) }
+        if (decoded != null) cache.put(key, decoded)
         return decoded
     }
 
-    private fun decode(assets: AssetManager, path: String): ImageBitmap? = runCatching {
-        assets.open(path).use { stream ->
-            BitmapFactory.decodeStream(stream)?.asImageBitmap()
+    private fun cacheKey(path: String, maxDimension: Int?): String =
+        if (maxDimension == null) path else "$path#$maxDimension"
+
+    private fun decode(
+        assets: AssetManager,
+        path: String,
+        maxDimension: Int?,
+    ): ImageBitmap? = runCatching {
+        val full = assets.open(path).use { BitmapFactory.decodeStream(it) } ?: return@runCatching null
+        if (maxDimension == null || maxOf(full.width, full.height) <= maxDimension) {
+            full.asImageBitmap()
+        } else {
+            val ratio = maxDimension.toFloat() / maxOf(full.width, full.height)
+            val scaled = Bitmap.createScaledBitmap(
+                full,
+                (full.width * ratio).toInt().coerceAtLeast(1),
+                (full.height * ratio).toInt().coerceAtLeast(1),
+                true,
+            )
+            full.recycle()
+            scaled.asImageBitmap()
         }
     }.getOrNull()
 }
@@ -81,15 +106,16 @@ fun BrawlerAvatar(
     contentScale: ContentScale = ContentScale.Fit,
     alignment: Alignment = Alignment.Center,
     colorFilter: ColorFilter? = null,
+    maxImageDimension: Int? = null,
 ) {
     val context = LocalContext.current
-    var image by remember(avatarAsset) {
-        mutableStateOf(avatarAsset?.let { BrawlerAvatarCache.peek(it) })
+    var image by remember(avatarAsset, maxImageDimension) {
+        mutableStateOf(avatarAsset?.let { BrawlerAvatarCache.peek(it, maxImageDimension) })
     }
 
-    LaunchedEffect(avatarAsset) {
+    LaunchedEffect(avatarAsset, maxImageDimension) {
         if (avatarAsset != null && image == null) {
-            image = BrawlerAvatarCache.load(context.assets, avatarAsset)
+            image = BrawlerAvatarCache.load(context.assets, avatarAsset, maxImageDimension)
         }
     }
 

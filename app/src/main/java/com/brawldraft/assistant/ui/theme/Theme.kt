@@ -2,9 +2,11 @@ package com.brawldraft.assistant.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.brawldraft.assistant.data.model.AppSettings
 import com.brawldraft.assistant.data.model.PaletteStyle
-import com.brawldraft.assistant.data.model.SeedColor
 import com.brawldraft.assistant.data.model.ThemeMode
 import com.materialkolor.DynamicMaterialTheme
 import com.materialkolor.PaletteStyle as KolorPaletteStyle
@@ -24,33 +26,55 @@ fun ThemeMode.resolveIsDark(systemInDark: Boolean): Boolean = when (this) {
 val ThemeMode.isAmoled: Boolean
     get() = this == ThemeMode.PureBlack
 
+/** 底部导航栏与设置项胶囊底板的透明度，1f 表示不透明。 */
+val LocalSurfaceOpacity = compositionLocalOf { 1f }
+
+/** 当前是否启用了用户自定义壁纸，页面底色据此决定是否透出壁纸。 */
+val LocalWallpaperActive = compositionLocalOf { false }
+
 /**
  * ChesStars 主题入口。
  *
- * 配色由 MaterialKolor 基于 HCT 色彩空间从 [seedColor] 推导，
- * [paletteStyle] 决定色板风格，[themeMode] 决定明暗与是否启用纯黑。
+ * 设置自定义壁纸后，[wallpaperSeedColor] 由图片提取并作为 MaterialKolor 的种子；
+ * 否则用当前色卡种子色。风格、色彩标准与纯黑选项在两种情况下都生效。
  */
 @Composable
 fun ChesStarsTheme(
-    themeMode: ThemeMode = ThemeMode.System,
-    paletteStyle: PaletteStyle = PaletteStyle.TonalSpot,
-    seedColor: SeedColor = SeedColor.KleinBlue,
+    settings: AppSettings,
+    wallpaperSeedColor: Color? = null,
     content: @Composable () -> Unit,
 ) {
-    DynamicMaterialTheme(
-        seedColor = Color(seedColor.argb),
-        isDark = themeMode.resolveIsDark(isSystemInDarkTheme()),
-        isAmoled = themeMode.isAmoled,
-        style = paletteStyle.toKolorStyle(),
-        typography = Typography,
-        animate = true,
-        content = content,
-    )
+    val isDark = settings.themeMode.resolveIsDark(isSystemInDarkTheme())
+    val palette = settings.palette
+    val usePaletteColors = wallpaperSeedColor == null
+
+    CompositionLocalProvider(
+        LocalSurfaceOpacity provides settings.surfaceOpacity.coerceIn(0f, 1f),
+        LocalWallpaperActive provides (settings.wallpaperPath != null),
+    ) {
+        DynamicMaterialTheme(
+            seedColor = wallpaperSeedColor ?: Color(palette.seedColor),
+            isDark = isDark,
+            isAmoled = settings.themeMode.isAmoled,
+            secondary = if (usePaletteColors) palette.secondary?.let(::Color) else null,
+            tertiary = if (usePaletteColors) palette.tertiary?.let(::Color) else null,
+            style = settings.paletteStyle.toKolorStyle(),
+            specVersion = settings.colorSpec,
+            typography = Typography,
+            animate = true,
+            content = content,
+        )
+    }
 }
 
 internal fun PaletteStyle.toKolorStyle(): KolorPaletteStyle = when (this) {
     PaletteStyle.TonalSpot -> KolorPaletteStyle.TonalSpot
-    PaletteStyle.Expressive -> KolorPaletteStyle.Expressive
     PaletteStyle.Neutral -> KolorPaletteStyle.Neutral
     PaletteStyle.Vibrant -> KolorPaletteStyle.Vibrant
+    PaletteStyle.Expressive -> KolorPaletteStyle.Expressive
+    PaletteStyle.Rainbow -> KolorPaletteStyle.Rainbow
+    PaletteStyle.FruitSalad -> KolorPaletteStyle.FruitSalad
+    PaletteStyle.Monochrome -> KolorPaletteStyle.Monochrome
+    PaletteStyle.Fidelity -> KolorPaletteStyle.Fidelity
+    PaletteStyle.Content -> KolorPaletteStyle.Content
 }

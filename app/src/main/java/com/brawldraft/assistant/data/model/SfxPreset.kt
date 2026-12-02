@@ -7,8 +7,8 @@ import com.brawldraft.assistant.R
 /**
  * 复盘音效预设。内置三套素材来自旧工程 `src/assets/sfx/`。
  *
- * [Custom] 指向用户通过 `OpenDocument` 导入的本地音频，具体 Uri 存在
- * [AppSettings.reviewSfxCustomUri] 里。
+ * [Custom] 指向用户导入的音频，导入时会复制进应用内部文件，Uri 存在
+ * [AppSettings.reviewSfxCustomUris] 里。
  */
 enum class SfxPreset(
     @StringRes val labelRes: Int,

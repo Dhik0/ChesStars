@@ -7,7 +7,7 @@
 **一款輕量、離線優先的《荒野亂鬥》排位 BP 助手，以 3v3 迴歸與對稱剋制模型為核心——現以 Kotlin + Jetpack Compose 重寫為原生 Android 應用程式。**
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#從原始碼建置)
+[![Platform](https://img.shields.io/badge/platform-Android%209%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#從原始碼建置)
 [![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#技術棧)
 [![Status](https://img.shields.io/badge/status-開發中-orange?style=flat-square)](#專案狀態)
 ![Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?color=brightgreen)
@@ -88,7 +88,7 @@
 | 導覽 | `navigation-compose`，搭配預測性返回手勢 |
 | 持久化 | 設定用 DataStore Preferences，戰績用本機 JSON |
 | 資料 | `assets/` 內建 JSON 資料集——英雄、地圖、模式、Meta |
-| 建置 | AGP 9.5 · Gradle 9.6（wrapper）· compileSdk 37 · minSdk 24 |
+| 建置 | AGP 9.5 · Gradle 9.6（wrapper）· compileSdk 37 · minSdk 28 |
 
 程式碼庫對自身有幾條硬性約束：
 
@@ -100,7 +100,7 @@
 
 ## 從原始碼建置
 
-需要 **JDK 17+** 和安裝了 **API 37 的 Android SDK**。Gradle 9.6 由 wrapper 自動下載。
+需要 **JDK 17+** 和安裝了 **API 37 的 Android SDK**。最低支援 Android 9（API 28）。Gradle 9.6 由 wrapper 自動下載。
 
 ```bash
 git clone https://github.com/Dhik0/ChesStars.git
@@ -118,6 +118,13 @@ cd ChesStars
 ```
 
 Debug 封裝輸出在 `app/build/outputs/apk/debug/`。用 Android Studio 開啟專案也一樣，首次匯入會自動同步 wrapper 與版本目錄。
+
+Release 建置輸出 unsigned APK，需另行簽名。金鑰路徑、lineage、簽名指令與復原方式見 [docs/signing.md](docs/signing.md)。
+
+```powershell
+.\gradlew.bat assembleRelease
+.\scripts\sign-release.ps1 -ApkPath "app\build\outputs\apk\release\app-release-unsigned.apk"
+```
 
 ## 專案結構
 

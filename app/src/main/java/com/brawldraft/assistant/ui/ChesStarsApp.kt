@@ -3,6 +3,7 @@ package com.brawldraft.assistant.ui
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -21,6 +22,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -52,6 +54,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -68,28 +72,28 @@ import com.brawldraft.assistant.data.model.HistoryDisplayMode
 import com.brawldraft.assistant.data.model.MatchRecord
 import com.brawldraft.assistant.data.model.MatchResult
 import com.brawldraft.assistant.data.model.PaletteStyle
-import com.brawldraft.assistant.data.model.SeedColor
 import com.brawldraft.assistant.data.model.SfxPreset
 import com.brawldraft.assistant.data.model.ThemeMode
 import com.brawldraft.assistant.data.backup.BackupStore
+import com.materialkolor.dynamiccolor.ColorSpec
 import com.brawldraft.assistant.data.update.UpdateInfo
 import com.brawldraft.assistant.ui.components.UpdateDialog
 import com.brawldraft.assistant.ui.navigation.AppRoutes
 import com.brawldraft.assistant.ui.navigation.TopLevelDestination
 import com.brawldraft.assistant.ui.screens.AboutScreen
+import com.brawldraft.assistant.ui.screens.CitationsScreen
 import com.brawldraft.assistant.ui.screens.DataSettingsScreen
 import com.brawldraft.assistant.ui.screens.DraftScreen
 import com.brawldraft.assistant.ui.screens.EngineErrorScreen
 import com.brawldraft.assistant.ui.screens.EngineLoadingScreen
-import com.brawldraft.assistant.ui.screens.GeneralSettingsScreen
 import com.brawldraft.assistant.ui.screens.HistoryScreen
 import com.brawldraft.assistant.ui.screens.MapPickerScreen
 import com.brawldraft.assistant.ui.screens.ReviewSettingsScreen
 import com.brawldraft.assistant.ui.screens.SettingsScreen
-import com.brawldraft.assistant.ui.screens.SoundSettingsScreen
 import com.brawldraft.assistant.ui.screens.ThemeSettingsScreen
 import com.brawldraft.assistant.ui.screens.draft.DraftSession
 import com.brawldraft.assistant.ui.screens.draft.DraftSessionSaver
+import com.brawldraft.assistant.ui.theme.LocalSurfaceOpacity
 import kotlinx.coroutines.launch
 
 /** 双击退出的时间窗：首次返回后这段时间内再按一次才真正退出。 */
@@ -182,7 +186,6 @@ private fun NavBackStackEntry.isSecondaryPage(): Boolean = destination.route != 
 @Composable
 private fun CoveredPageLayer(
     covered: Boolean,
-    motionEnabled: Boolean,
     transition: Transition<EnterExitState>,
     content: @Composable () -> Unit,
 ) {
@@ -191,7 +194,7 @@ private fun CoveredPageLayer(
         transitionSpec = { tween(PUSH_EXIT_MS, easing = FastOutSlowInEasing) },
         label = "coveredBlurRadius",
     ) { state ->
-        if (motionEnabled && covered && state != EnterExitState.Visible) {
+        if (covered && state != EnterExitState.Visible) {
             COVERED_BLUR_RADIUS
         } else {
             0.dp
@@ -201,7 +204,7 @@ private fun CoveredPageLayer(
         transitionSpec = { tween(PUSH_EXIT_MS, easing = FastOutSlowInEasing) },
         label = "coveredScrimAlpha",
     ) { state ->
-        if (motionEnabled && covered && state != EnterExitState.Visible) {
+        if (covered && state != EnterExitState.Visible) {
             COVERED_SCRIM_ALPHA
         } else {
             0f
@@ -242,6 +245,7 @@ private fun CoveredPageLayer(
 @Composable
 fun ChesStarsApp(
     settings: AppSettings,
+    wallpaper: ImageBitmap?,
     engineState: EngineUiState,
     records: List<MatchRecord>,
     dataDate: String?,
@@ -261,21 +265,25 @@ fun ChesStarsApp(
     onIgnoreUpdate: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onPlayReviewSfx: (GradeTier) -> Unit,
+    onPreviewReviewSfx: (SfxPreset, String?) -> Unit,
     onSaveMatch: (MatchRecord) -> Unit,
     onDeleteMatch: (String) -> Unit,
     onClearHistory: () -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onPaletteStyleChange: (PaletteStyle) -> Unit,
-    onSeedColorChange: (SeedColor) -> Unit,
+    onPaletteChange: (String, PaletteStyle?) -> Unit,
+    onWallpaperSelected: (Uri) -> Unit,
+    onDeleteWallpaper: () -> Unit,
+    onSurfaceOpacityChange: (Float) -> Unit,
+    onColorSpecChange: (ColorSpec.SpecVersion) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onHistoryDisplayModeChange: (HistoryDisplayMode) -> Unit,
     onReviewSfxForTierChange: (GradeTier, SfxPreset) -> Unit,
     onReviewSfxVolumeChange: (Float) -> Unit,
     onRevealIntervalChange: (Float) -> Unit,
     onReviewSfxMutedChange: (Boolean) -> Unit,
-    onReviewSfxCustomUriChange: (GradeTier, String?) -> Unit,
-    onHapticsChange: (Boolean) -> Unit,
-    onAnimationsChange: (Boolean) -> Unit,
+    onImportReviewSfx: (GradeTier, Uri) -> Unit,
+    onDeleteReviewSfx: (GradeTier) -> Unit,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -305,14 +313,9 @@ fun ChesStarsApp(
         ?: TopLevelDestination.Draft
     val showBottomBar = currentRoute == MAIN_ROUTE
 
-    /** 「过渡动画」开关：关掉时所有页面切换都不做位移与淡入淡出。 */
-    val motionEnabled = settings.animationsEnabled
-
-    /** 切到指定一级 Tab；关掉「过渡动画」时直接落位，不走滚动动画。 */
+    /** 切到指定一级 Tab。 */
     fun goToTab(index: Int) {
-        scope.launch {
-            if (motionEnabled) pagerState.animateScrollToPage(index) else pagerState.scrollToPage(index)
-        }
+        scope.launch { pagerState.animateScrollToPage(index) }
     }
 
     // 非「BP 助手」的一级页 → 返回键先回 BP 助手（二级页由 NavHost 自己弹栈）
@@ -351,10 +354,29 @@ fun ChesStarsApp(
         }
     }
 
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (wallpaper != null) {
+            Image(
+                bitmap = wallpaper,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            // 壁纸之上压一层主题色蒙版，保证低透明度底板上的文字仍有对比度。
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.45f)),
+            )
+        }
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = if (wallpaper != null) {
+                Color.Transparent
+            } else {
+                MaterialTheme.colorScheme.background
+            },
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         bottomBar = {
             AnimatedVisibility(
@@ -362,7 +384,11 @@ fun ChesStarsApp(
                 enter = expandVertically() + fadeIn(),
                 exit = shrinkVertically() + fadeOut(),
             ) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer.copy(
+                        alpha = LocalSurfaceOpacity.current,
+                    ),
+                ) {
                     TopLevelDestination.entries.forEach { destination ->
                         val selected = currentTab == destination
                         NavigationBarItem(
@@ -395,8 +421,6 @@ fun ChesStarsApp(
             enterTransition = {
                 val layered = initialState.isSecondaryPage() || targetState.isSecondaryPage()
                 when {
-                    !motionEnabled -> EnterTransition.None
-
                     layered -> slideInHorizontally(
                         animationSpec = tween(PUSH_ENTER_MS, easing = FastOutSlowInEasing),
                     ) { fullWidth -> fullWidth / SHARED_AXIS_DIVISOR } +
@@ -408,8 +432,6 @@ fun ChesStarsApp(
             exitTransition = {
                 val layered = initialState.isSecondaryPage() || targetState.isSecondaryPage()
                 when {
-                    !motionEnabled -> ExitTransition.None
-
                     // 底层页同向跟出：左移 1/5 并淡出，模糊与压暗交给 CoveredPageLayer
                     layered -> slideOutHorizontally(
                         animationSpec = tween(PUSH_EXIT_MS, easing = FastOutSlowInEasing),
@@ -422,8 +444,6 @@ fun ChesStarsApp(
             popEnterTransition = {
                 val layered = initialState.isSecondaryPage() || targetState.isSecondaryPage()
                 when {
-                    !motionEnabled -> EnterTransition.None
-
                     // 底层页从左侧 1/5 处回位，蒙版与模糊同步退去
                     layered -> slideInHorizontally(
                         animationSpec = tween(PUSH_ENTER_MS, easing = FastOutSlowInEasing),
@@ -436,8 +456,6 @@ fun ChesStarsApp(
             popExitTransition = {
                 val layered = initialState.isSecondaryPage() || targetState.isSecondaryPage()
                 when {
-                    !motionEnabled -> ExitTransition.None
-
                     // 二级页右移 1/5 并淡出：与 popEnter 同一条曲线，前后景不会互相拖影
                     layered -> slideOutHorizontally(
                         animationSpec = tween(PUSH_EXIT_MS, easing = FastOutSlowInEasing),
@@ -453,8 +471,6 @@ fun ChesStarsApp(
             predictivePopExitTransition = { _ ->
                 val layered = initialState.isSecondaryPage() || targetState.isSecondaryPage()
                 when {
-                    !motionEnabled -> ExitTransition.None
-
                     layered -> slideOutHorizontally(
                         animationSpec = tween(PUSH_EXIT_MS, easing = PredictiveBackEasing),
                     ) { fullWidth -> fullWidth / SHARED_AXIS_DIVISOR } +
@@ -466,8 +482,6 @@ fun ChesStarsApp(
             predictivePopEnterTransition = { _ ->
                 val layered = initialState.isSecondaryPage() || targetState.isSecondaryPage()
                 when {
-                    !motionEnabled -> EnterTransition.None
-
                     // 与 popEnterTransition 同一条 1/5 回位，另外补一层轻微淡入；
                     // 两层必须共用同一条曲线，否则前后景会互相拖影
                     layered -> slideInHorizontally(
@@ -486,7 +500,6 @@ fun ChesStarsApp(
                 // 二级页推入时整组一级 Tab 沉到后面：模糊 + 压暗，全程跟手。
                 CoveredPageLayer(
                     covered = currentRoute != MAIN_ROUTE,
-                    motionEnabled = motionEnabled,
                     transition = transition,
                 ) {
                     HorizontalPager(
@@ -545,9 +558,9 @@ fun ChesStarsApp(
                             )
 
                             TopLevelDestination.Settings -> SettingsScreen(
+                                language = settings.language,
+                                onLanguageChange = onLanguageChange,
                                 onOpenThemeSettings = { navController.navigate(AppRoutes.THEME_SETTINGS) },
-                                onOpenSoundSettings = { navController.navigate(AppRoutes.SOUND_SETTINGS) },
-                                onOpenGeneralSettings = { navController.navigate(AppRoutes.GENERAL_SETTINGS) },
                                 onOpenReviewSettings = { navController.navigate(AppRoutes.REVIEW_SETTINGS) },
                                 onOpenDataSettings = { navController.navigate(AppRoutes.DATA_SETTINGS) },
                             )
@@ -565,6 +578,7 @@ fun ChesStarsApp(
                                 onImportBackupText = ::handleImportBackup,
                                 onBackupMessage = showMessage,
                                 onCheckUpdate = onCheckUpdate,
+                                onOpenCitations = { navController.navigate(AppRoutes.CITATIONS) },
                             )
                         }
                     }
@@ -598,35 +612,19 @@ fun ChesStarsApp(
             composable(route = AppRoutes.THEME_SETTINGS) {
                 ThemeSettingsScreen(
                     themeMode = settings.themeMode,
+                    paletteId = settings.paletteId,
+                    hasWallpaper = settings.wallpaperPath != null,
+                    wallpaper = wallpaper,
+                    surfaceOpacity = settings.surfaceOpacity,
                     paletteStyle = settings.paletteStyle,
-                    seedColor = settings.seedColor,
+                    colorSpec = settings.colorSpec,
                     onThemeModeChange = onThemeModeChange,
+                    onPaletteChange = onPaletteChange,
+                    onWallpaperSelected = onWallpaperSelected,
+                    onDeleteWallpaper = onDeleteWallpaper,
+                    onSurfaceOpacityChange = onSurfaceOpacityChange,
                     onPaletteStyleChange = onPaletteStyleChange,
-                    onSeedColorChange = onSeedColorChange,
-                    onBack = { navController.popBackStack() },
-                )
-            }
-
-            composable(route = AppRoutes.SOUND_SETTINGS) {
-                SoundSettingsScreen(
-                    reviewSfxByTier = settings.reviewSfxByTier,
-                    reviewSfxVolume = settings.reviewSfxVolume,
-                    reviewSfxCustomUris = settings.reviewSfxCustomUris,
-                    onReviewSfxForTierChange = onReviewSfxForTierChange,
-                    onReviewSfxVolumeChange = onReviewSfxVolumeChange,
-                    onReviewSfxCustomUriChange = onReviewSfxCustomUriChange,
-                    onBack = { navController.popBackStack() },
-                )
-            }
-
-            composable(route = AppRoutes.GENERAL_SETTINGS) {
-                GeneralSettingsScreen(
-                    language = settings.language,
-                    hapticsEnabled = settings.hapticsEnabled,
-                    animationsEnabled = settings.animationsEnabled,
-                    onLanguageChange = onLanguageChange,
-                    onHapticsChange = onHapticsChange,
-                    onAnimationsChange = onAnimationsChange,
+                    onColorSpecChange = onColorSpecChange,
                     onBack = { navController.popBackStack() },
                 )
             }
@@ -635,8 +633,16 @@ fun ChesStarsApp(
                 ReviewSettingsScreen(
                     historyDisplayMode = settings.historyDisplayMode,
                     revealInterval = settings.revealInterval,
+                    reviewSfxByTier = settings.reviewSfxByTier,
+                    reviewSfxVolume = settings.reviewSfxVolume,
+                    reviewSfxCustomUris = settings.reviewSfxCustomUris,
                     onHistoryDisplayModeChange = onHistoryDisplayModeChange,
                     onRevealIntervalChange = onRevealIntervalChange,
+                    onReviewSfxForTierChange = onReviewSfxForTierChange,
+                    onReviewSfxVolumeChange = onReviewSfxVolumeChange,
+                    onImportReviewSfx = onImportReviewSfx,
+                    onDeleteReviewSfx = onDeleteReviewSfx,
+                    onPreviewReviewSfx = onPreviewReviewSfx,
                     onBack = { navController.popBackStack() },
                 )
             }
@@ -660,6 +666,13 @@ fun ChesStarsApp(
                     onBack = { navController.popBackStack() },
                 )
             }
+
+            composable(route = AppRoutes.CITATIONS) {
+                CitationsScreen(
+                    onBack = { navController.popBackStack() },
+                )
+            }
+        }
         }
     }
 

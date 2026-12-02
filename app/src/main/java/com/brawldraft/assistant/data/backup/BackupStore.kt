@@ -6,8 +6,9 @@ import com.brawldraft.assistant.data.model.AppSettings
 import com.brawldraft.assistant.data.model.HistoryDisplayMode
 import com.brawldraft.assistant.data.model.MatchRecord
 import com.brawldraft.assistant.data.model.PaletteStyle
-import com.brawldraft.assistant.data.model.SeedColor
 import com.brawldraft.assistant.data.model.ThemeMode
+import com.brawldraft.assistant.data.model.paletteById
+import com.materialkolor.dynamiccolor.ColorSpec
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
@@ -40,14 +41,15 @@ object BackupStore {
     data class Prefs(
         val themeMode: String,
         val paletteStyle: String,
+        /** JSON 里沿用旧字段名 seedColor，内容现在是色卡 ID（旧枚举名即内置色卡 ID）。 */
         val seedColor: String,
+        val surfaceOpacity: Float,
+        val colorSpec: String,
         val language: String,
         val historyDisplayMode: String,
         val revealInterval: Float,
         val reviewSfxVolume: Float,
         val reviewSfxMuted: Boolean,
-        val hapticsEnabled: Boolean,
-        val animationsEnabled: Boolean,
     )
 
     data class File(
@@ -91,13 +93,13 @@ object BackupStore {
                 put("themeMode", prefs.themeMode)
                 put("paletteStyle", prefs.paletteStyle)
                 put("seedColor", prefs.seedColor)
+                put("surfaceOpacity", prefs.surfaceOpacity.toDouble())
+                put("colorSpec", prefs.colorSpec)
                 put("language", prefs.language)
                 put("historyDisplayMode", prefs.historyDisplayMode)
                 put("revealInterval", prefs.revealInterval.toDouble())
                 put("reviewSfxVolume", prefs.reviewSfxVolume.toDouble())
                 put("reviewSfxMuted", prefs.reviewSfxMuted)
-                put("hapticsEnabled", prefs.hapticsEnabled)
-                put("animationsEnabled", prefs.animationsEnabled)
             },
         )
     }.toString()
@@ -147,14 +149,14 @@ object BackupStore {
     fun fromSettings(settings: AppSettings): Prefs = Prefs(
         themeMode = settings.themeMode.name,
         paletteStyle = settings.paletteStyle.name,
-        seedColor = settings.seedColor.name,
+        seedColor = settings.paletteId,
+        surfaceOpacity = settings.surfaceOpacity,
+        colorSpec = settings.colorSpec.name,
         language = settings.language.name,
         historyDisplayMode = settings.historyDisplayMode.name,
         revealInterval = settings.revealInterval,
         reviewSfxVolume = settings.reviewSfxVolume,
         reviewSfxMuted = settings.reviewSfxMuted,
-        hapticsEnabled = settings.hapticsEnabled,
-        animationsEnabled = settings.animationsEnabled,
     )
 
     /**
@@ -164,7 +166,9 @@ object BackupStore {
     fun toSettings(prefs: Prefs, current: AppSettings): AppSettings = current.copy(
         themeMode = enumOf(prefs.themeMode, ThemeMode.entries, current.themeMode),
         paletteStyle = enumOf(prefs.paletteStyle, PaletteStyle.entries, current.paletteStyle),
-        seedColor = enumOf(prefs.seedColor, SeedColor.entries, current.seedColor),
+        paletteId = paletteById(prefs.seedColor).id,
+        surfaceOpacity = prefs.surfaceOpacity.coerceIn(0f, 1f),
+        colorSpec = enumOf(prefs.colorSpec, ColorSpec.SpecVersion.entries, current.colorSpec),
         language = enumOf(prefs.language, AppLanguage.entries, current.language),
         historyDisplayMode = enumOf(
             prefs.historyDisplayMode,
@@ -174,8 +178,6 @@ object BackupStore {
         revealInterval = prefs.revealInterval.coerceIn(0.2f, 2f),
         reviewSfxVolume = prefs.reviewSfxVolume.coerceIn(0f, 1f),
         reviewSfxMuted = prefs.reviewSfxMuted,
-        hapticsEnabled = prefs.hapticsEnabled,
-        animationsEnabled = prefs.animationsEnabled,
     )
 
     /** 导出文件名：`chesstars-backup-2026-11-29.json`，按日期排序天然有序。 */
@@ -185,24 +187,16 @@ object BackupStore {
     }
 
     private fun readPrefs(raw: JSONObject?, current: AppSettings?): Prefs {
-        val fallback = current?.let(::fromSettings) ?: Prefs(
-            themeMode = ThemeMode.System.name,
-            paletteStyle = PaletteStyle.TonalSpot.name,
-            seedColor = SeedColor.KleinBlue.name,
-            language = AppLanguage.System.name,
-            historyDisplayMode = HistoryDisplayMode.Precise.name,
-            revealInterval = 0.8f,
-            reviewSfxVolume = 0.8f,
-            reviewSfxMuted = false,
-            hapticsEnabled = true,
-            animationsEnabled = true,
-        )
+        val fallback = fromSettings(current ?: AppSettings())
         if (raw == null) return fallback
 
         return Prefs(
             themeMode = raw.optString("themeMode", fallback.themeMode),
             paletteStyle = raw.optString("paletteStyle", fallback.paletteStyle),
             seedColor = raw.optString("seedColor", fallback.seedColor),
+            surfaceOpacity = raw.optDouble("surfaceOpacity", fallback.surfaceOpacity.toDouble())
+                .toFloat(),
+            colorSpec = raw.optString("colorSpec", fallback.colorSpec),
             language = raw.optString("language", fallback.language),
             historyDisplayMode = raw.optString("historyDisplayMode", fallback.historyDisplayMode),
             revealInterval = raw.optDouble("revealInterval", fallback.revealInterval.toDouble())
@@ -210,8 +204,6 @@ object BackupStore {
             reviewSfxVolume = raw.optDouble("reviewSfxVolume", fallback.reviewSfxVolume.toDouble())
                 .toFloat(),
             reviewSfxMuted = raw.optBoolean("reviewSfxMuted", fallback.reviewSfxMuted),
-            hapticsEnabled = raw.optBoolean("hapticsEnabled", fallback.hapticsEnabled),
-            animationsEnabled = raw.optBoolean("animationsEnabled", fallback.animationsEnabled),
         )
     }
 

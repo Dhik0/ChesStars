@@ -1,5 +1,7 @@
 package com.brawldraft.assistant.data.model
 
+import androidx.compose.runtime.Immutable
+
 /**
  * 选人顺位：先手万金油 / 中位 / 后手。
  */
@@ -18,6 +20,7 @@ enum class PickOrder {
 /**
  * 顶层英雄字典元素（`brawlers[]`），只有 id 与英文名。
  */
+@Immutable
 data class BrawlerRef(
     val id: Int,
     val name: String,
@@ -29,6 +32,7 @@ data class BrawlerRef(
  * 两个 id 已按数值升序排列，同一对英雄只有一条记录；[deltaPp] 的单位是**百分点**，
  * 方向为 [minId] 对 [maxId]；[nEff] 是后端分层平滑后的有效样本量。
  */
+@Immutable
 data class MatchupTuple(
     val minId: Int,
     val maxId: Int,
@@ -39,6 +43,7 @@ data class MatchupTuple(
 /**
  * 一条 Top-K 对位边（`brawlers[].matchups[]`），仅服务详情页榜单，不参与 BP 算分。
  */
+@Immutable
 data class MatchupEdge(
     val opponentId: Int,
     val delta: Double,
@@ -49,6 +54,7 @@ data class MatchupEdge(
 /**
  * 地图层单个英雄的统计（`maps[].brawlers[]`）。
  */
+@Immutable
 data class MapBrawlerStat(
     val id: Int,
     val name: String,
@@ -65,6 +71,7 @@ data class MapBrawlerStat(
 /**
  * 模式层单个英雄的统计（`modes[].brawlers[]`）。
  */
+@Immutable
 data class ModeBrawlerStat(
     val id: Int,
     val name: String,
@@ -79,6 +86,7 @@ data class ModeBrawlerStat(
 /**
  * 一张地图。
  */
+@Immutable
 data class MapEntry(
     val mapName: String,
     val mode: String,
@@ -90,6 +98,7 @@ data class MapEntry(
 /**
  * 一个模式。
  */
+@Immutable
 data class ModeEntry(
     val mode: String,
     val totalGames: Long,
@@ -100,6 +109,7 @@ data class ModeEntry(
 /**
  * 后端统计参数，用于解释分数来源。
  */
+@Immutable
 data class MetaParams(
     val bayesPriorWeight: Double,
     val matchupSmoothingC: Double,
@@ -119,6 +129,7 @@ data class MetaParams(
  * `roles` 表的一条：注意这是数据结构的真实描述，混装了「破墙」这类能力项，
  * 业务分类请用 [Brawler.brawlerClass]。
  */
+@Immutable
 data class RoleDef(
     val key: String,
     val label: String,
@@ -130,6 +141,7 @@ data class RoleDef(
 /**
  * `brawl_meta.json` 的根对象（Schema v5）。
  */
+@Immutable
 data class BrawlMeta(
     val schemaVersion: Int,
     val updatedAt: String,
@@ -149,6 +161,7 @@ data class BrawlMeta(
 /**
  * `maps.json` 的一条：地图名 + 所属模式 + 三语名。
  */
+@Immutable
 data class MapConfig(
     val name: String,
     val mode: String,
@@ -159,6 +172,7 @@ data class MapConfig(
 /**
  * `modes.json` 的一条：模式 key + 三语名与简称。
  */
+@Immutable
 data class ModeConfig(
     val key: String,
     val totalGames: Long,

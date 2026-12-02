@@ -1,5 +1,6 @@
 package com.brawldraft.assistant.ui.screens.draft
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
@@ -28,6 +29,7 @@ import org.json.JSONObject
 import java.util.UUID
 
 /** 一个选人槽位（界面定位用）。 */
+@Immutable
 data class DraftSlot(
     val side: DraftSide,
     val index: Int,

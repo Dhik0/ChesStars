@@ -11,21 +11,29 @@ android {
 
     defaultConfig {
         applicationId = "com.brawldraft.assistant"
-        minSdk = 24
+        minSdk = 28
         targetSdk = 37
-        versionCode = 17
-        versionName = "3.0.0"
+        versionCode = 18
+        versionName = "2.5.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
-            optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+            ndk {
+                abiFilters += listOf("arm64-v8a")
             }
         }
+    }
+    androidResources {
+        localeFilters += listOf("zh", "zh-rCN", "zh-rTW", "en", "ja")
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11

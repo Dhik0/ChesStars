@@ -54,17 +54,14 @@ enum class TopLevelDestination(
 object AppRoutes {
     const val THEME_SETTINGS = "settings/theme"
 
-    /** 音效二级页：9 档评级音效 + 音量，与主题设置同级。 */
-    const val SOUND_SETTINGS = "settings/sounds"
-
-    /** 通用与交互二级页：语言 / 触感反馈 / 过渡动画。 */
-    const val GENERAL_SETTINGS = "settings/general"
-
-    /** 复盘与战绩二级页：战绩显示模式 / 评分与得分展示间隔。 */
+    /** 复盘与战绩二级页：战绩显示模式 / 得分展示间隔 / 评级音效与音量。 */
     const val REVIEW_SETTINGS = "settings/review"
 
     /** 数据与备份二级页：数据日期 / 来源 / 拉取 / 导入导出。 */
     const val DATA_SETTINGS = "settings/data"
+
+    /** 引用二级页：数据来源与项目致谢。 */
+    const val CITATIONS = "about/citations"
 
     /** BP 选人界面。选图页是 `draft` 本身，两者共用「BP 助手」这个一级 Tab。 */
     const val DRAFT_BOARD = "draft/board"

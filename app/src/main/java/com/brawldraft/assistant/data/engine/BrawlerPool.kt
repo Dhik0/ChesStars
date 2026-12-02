@@ -1,5 +1,6 @@
 package com.brawldraft.assistant.data.engine
 
+import androidx.compose.runtime.Immutable
 import com.brawldraft.assistant.data.model.Rarity
 
 /**
@@ -17,12 +18,14 @@ import com.brawldraft.assistant.data.model.Rarity
 const val TOP_PICK_COUNT = 12
 
 /** 一个稀有度分区。 */
+@Immutable
 data class PoolSection(
     val rarity: Rarity,
     val items: List<Candidate>,
 )
 
 /** 建池结果。 */
+@Immutable
 data class BrawlerPool(
     /** 推荐分前 N 名（顶部推荐区，是下方全池的高亮子集） */
     val top: List<Candidate>,

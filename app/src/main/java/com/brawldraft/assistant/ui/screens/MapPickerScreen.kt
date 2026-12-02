@@ -127,7 +127,7 @@ fun MapPickerScreen(
                     // `AnimatedVisibility` 改变内容高度，而 LazyColumn 只能看到 item 的
                     // 测量结果。拆成两个 item 的话，网格项是凭空出现 / 消失的，
                     // 高度补间根本没机会发生。
-                    item(key = "group-$mode") {
+                    item(key = "group-$mode", contentType = "modeGroup") {
                         Column(modifier = Modifier.fillMaxWidth()) {
                             ModeGroupRow(
                                 mode = mode,

@@ -151,13 +151,13 @@ fun HistoryScreen(
                     contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    item(key = "summary") {
+                    item(key = "summary", contentType = "summary") {
                         HistorySummaryCard(records = records, displayMode = displayMode)
                     }
 
                     val pending = records.count { it.result == MatchResult.Pending }
                     if (pending > 0) {
-                        item(key = "pendingHint") {
+                        item(key = "pendingHint", contentType = "hint") {
                             Text(
                                 text = stringResource(R.string.history_pending_hint, pending),
                                 style = MaterialTheme.typography.labelMedium,
@@ -168,7 +168,7 @@ fun HistoryScreen(
                     }
 
                     if (pendingHint) {
-                        item(key = "reviewHint") {
+                        item(key = "reviewHint", contentType = "hint") {
                             Text(
                                 text = stringResource(R.string.review_pending_hint),
                                 style = MaterialTheme.typography.labelMedium,
@@ -178,7 +178,7 @@ fun HistoryScreen(
                         }
                     }
 
-                    items(records, key = { it.id }) { record ->
+                    items(records, key = { it.id }, contentType = { "match" }) { record ->
                         MatchCard(
                             record = record,
                             index = index,
