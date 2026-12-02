@@ -9,21 +9,21 @@
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%209%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#從原始碼建置)
 [![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#技術棧)
-[![Status](https://img.shields.io/badge/status-開發中-orange?style=flat-square)](#專案狀態)
+[![Status](https://img.shields.io/badge/status-已發布-brightgreen?style=flat-square)](#專案狀態)
 ![Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?color=brightgreen)
 
 </div>
 
-> ### 🚧 原生版重構開發中
-> 本倉庫是 ChesStars 的**原生 Android 重寫版**——Kotlin + Jetpack Compose，不含 WebView，也不打包瀏覽器核心。目前仍在開發階段：介面正在逐頁重建，**尚未釋出任何可安裝版本**。
+> ### ✅ ChesStars 2.5.1 已發布
+> 原生 Android 應用程式，Kotlin + Jetpack Compose——不含 WebView，也不打包瀏覽器核心。**支援 Android 9（API 28）及以上。**
 >
-> **現在就需要穩定可用的版本？請使用 [ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** —— 瀏覽器直接開啟 **[chesstars.pages.dev](https://chesstars.pages.dev)**，或下載 [v2.1.0 APK](https://github.com/Dhik0/ChesStars/releases/latest)。同一套引擎、同樣的功能，開箱即用。
+> **下載：**[GitHub Releases](https://github.com/Dhik0/ChesStars/releases/latest) · **QQ 群 `1056621315`**（[點擊加群](https://qm.qq.com/q/yJm7ocJ5fO)）取得版本更新通知。
 
 ## 專案狀態
 
 | | |
 | :--- | :--- |
-| **原生 Android**（本倉庫） | 🚧 開發中 · 僅提供原始碼，無發行版本 |
+| **ChesStars 2.5.1** —— 原生 Android（本倉庫） | ✅ 已發布 · Android 9+ · 簽章 APK 見 [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
 | **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ 穩定版 · 網頁 / PWA / iOS / Android / PC |
 
 ## 為什麼選 ChesStars
@@ -54,7 +54,7 @@
 
 ## 介面預覽
 
-> 以下截圖取自穩定版 **ChesStars-Web v2.1.0**。原生版介面正在重做，不會與這些截圖逐像素一致。
+> 以下截圖取自 **ChesStars 2.5.1**（Android）。
 
 <table>
   <tr>
@@ -98,9 +98,17 @@
 - 所有使用者可見文案都在 `strings.xml`，`values/`、`values-zh-rCN/`、`values-zh-rTW/` 三套同步。
 - 預設 Edge-to-Edge，並保持預測性返回。
 
+## 下載與安裝
+
+簽章 APK 以 `ChesStars-v2.5.1.apk` 形式發佈於 [GitHub Releases 最新版](https://github.com/Dhik0/ChesStars/releases/latest)，同一版本也會在 **QQ 群 `1056621315`**（[點擊加群](https://qm.qq.com/q/yJm7ocJ5fO)）同步通知。
+
+- **支援 Android 9（API 28）及以上。**
+- 下載後直接開啟 APK，系統詢問時允許瀏覽器或檔案管理器安裝即可。
+- 從較早的簽章版本升級可直接覆蓋安裝——正式包使用 v3 簽章 lineage，無需先解除安裝。
+
 ## 從原始碼建置
 
-需要 **JDK 17+** 和安裝了 **API 37 的 Android SDK**。最低支援 Android 9（API 28）。Gradle 9.6 由 wrapper 自動下載。
+需要 **JDK 17+** 和安裝了 **API 37 的 Android SDK**。Gradle 9.6 由 wrapper 自動下載。
 
 ```bash
 git clone https://github.com/Dhik0/ChesStars.git
@@ -119,12 +127,14 @@ cd ChesStars
 
 Debug 封裝輸出在 `app/build/outputs/apk/debug/`。用 Android Studio 開啟專案也一樣，首次匯入會自動同步 wrapper 與版本目錄。
 
-Release 建置輸出 unsigned APK，需另行簽名。金鑰路徑、lineage、簽名指令與復原方式見 [docs/signing.md](docs/signing.md)。
+Release 建置輸出 **unsigned** APK，正式包由 `scripts/sign-release.ps1` 對該 APK 簽章：腳本先 zipalign，再用正式簽章 lineage 簽章（APK Signature Scheme v3，minSdk 28），最後驗證結果。keystore 密碼於互動提示中輸入，不寫入倉庫、腳本或文件。
 
 ```powershell
 .\gradlew.bat assembleRelease
 .\scripts\sign-release.ps1 -ApkPath "app\build\outputs\apk\release\app-release-unsigned.apk"
 ```
+
+簽章產物輸出到輸入 APK 同目錄，檔名 `app-release-unsigned-signed.apk`；驗證報告寫入 `build/signing-report.txt`。簽章流程、憑證 lineage 與復原說明見 [docs/signing.md](docs/signing.md)。
 
 ## 專案結構
 
@@ -151,6 +161,7 @@ app/src/main/
 ## 社群與回饋
 
 - **Discord** —— [加入伺服器](https://discord.gg/RXM7E5e4U)：排位 BP 建議、問題回報、翻譯協作。
+- **QQ 群** —— `1056621315`（[點擊加群](https://qm.qq.com/q/yJm7ocJ5fO)）：版本更新通知與問題排查。
 - **Issues** —— [提交 Issue](https://github.com/Dhik0/ChesStars/issues)：程式錯誤與功能建議。
 - **翻譯** —— 每條文案都是一個 `strings.xml` 條目。想讓 App 支援你的語言？開個 Issue 認領即可，改動範圍很小。
 

@@ -9,21 +9,21 @@
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%209%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
 [![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#tech-stack)
-[![Status](https://img.shields.io/badge/status-in%20development-orange?style=flat-square)](#project-status)
+[![Status](https://img.shields.io/badge/status-released-brightgreen?style=flat-square)](#project-status)
 ![Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?color=brightgreen)
 
 </div>
 
-> ### 🚧 Native rewrite in progress
-> This repository is the **native Android rewrite** of ChesStars — Kotlin + Jetpack Compose, no WebView and no bundled browser engine. The port is still under active development: screens are being rebuilt one by one and **no installable build has been published yet**.
+> ### ✅ ChesStars 2.5.1 is out
+> Native Android app in Kotlin + Jetpack Compose — no WebView, no bundled browser engine. **Requires Android 9 (API 28) or newer.**
 >
-> **Need something stable today? Use [ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** — open **[chesstars.pages.dev](https://chesstars.pages.dev)** in any browser, or download the [v2.1.0 APK](https://github.com/Dhik0/ChesStars/releases/latest). Same engine, same feature set, fully usable right now.
+> **Download:** [GitHub Releases](https://github.com/Dhik0/ChesStars/releases/latest) · **QQ group `1056621315`** ([join](https://qm.qq.com/q/yJm7ocJ5fO)) for update notifications.
 
 ## Project status
 
 | | |
 | :--- | :--- |
-| **Native Android** — this repository | 🚧 In development · source only, no releases |
+| **ChesStars 2.5.1** — native Android, this repository | ✅ Released · Android 9+ · signed APK on [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
 | **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ Stable · Web / PWA / iOS / Android / PC |
 
 ## Why ChesStars?
@@ -54,7 +54,7 @@ Ships in **English**, **简体中文** and **繁體中文**, and follows your sy
 
 ## Screenshots
 
-> Captured from the stable **ChesStars-Web v2.1.0** build. The native UI is being rebuilt from scratch and will not match these pixel for pixel.
+> Captured from **ChesStars 2.5.1** on Android.
 
 <table>
   <tr>
@@ -98,9 +98,17 @@ A few rules the codebase holds itself to:
 - Every user-visible string lives in `strings.xml`, mirrored across `values/`, `values-zh-rCN/` and `values-zh-rTW/`.
 - Edge-to-edge by default, with predictive back enabled.
 
+## Download & install
+
+The signed APK ships as `ChesStars-v2.5.1.apk` on the [latest GitHub Release](https://github.com/Dhik0/ChesStars/releases/latest). The same build is announced in **QQ group `1056621315`** ([join](https://qm.qq.com/q/yJm7ocJ5fO)).
+
+- **Requires Android 9 (API 28) or newer.**
+- Open the downloaded APK and allow installs from your browser or file manager if Android asks.
+- Upgrades from earlier signed builds install in place — the release uses a v3 signature lineage, so there is no uninstall step.
+
 ## Build from source
 
-You need **JDK 17+** and the **Android SDK with API 37** installed. Minimum supported Android version is 9 (API 28). The Gradle wrapper fetches Gradle 9.6 for you.
+You need **JDK 17+** and the **Android SDK with API 37** installed. The Gradle wrapper fetches Gradle 9.6 for you.
 
 ```bash
 git clone https://github.com/Dhik0/ChesStars.git
@@ -119,12 +127,14 @@ cd ChesStars
 
 The debug APK lands in `app/build/outputs/apk/debug/`. Opening the project in Android Studio works the same way — it syncs the wrapper and the version catalog on first import.
 
-Release builds produce an unsigned APK that must be signed separately. See [docs/signing.md](docs/signing.md) for key material, lineage, signing commands and rollback.
+Release builds produce an **unsigned** APK. The published package is that APK signed with `scripts/sign-release.ps1`: the script zipaligns it, signs it with the release key lineage (APK Signature Scheme v3, minSdk 28) and verifies the result. The keystore password is typed at an interactive prompt — it is never stored in the repository, the scripts or the docs.
 
 ```powershell
 .\gradlew.bat assembleRelease
 .\scripts\sign-release.ps1 -ApkPath "app\build\outputs\apk\release\app-release-unsigned.apk"
 ```
+
+The signed file is written next to the input as `app-release-unsigned-signed.apk`, and the verification report goes to `build/signing-report.txt`. Procedure, certificate lineage and rollback notes: [docs/signing.md](docs/signing.md).
 
 ## Project layout
 
@@ -151,6 +161,7 @@ app/src/main/
 ## Community & Contributing
 
 - **Discord** — [Join the server](https://discord.gg/RXM7E5e4U) for draft feedback, bug reports and translation help.
+- **QQ group** — `1056621315` ([join](https://qm.qq.com/q/yJm7ocJ5fO)) for release announcements and troubleshooting.
 - **Issues** — [Open an issue](https://github.com/Dhik0/ChesStars/issues) for bugs and feature requests.
 - **Translations** — every string is a plain `strings.xml` entry. Want your language in the app? Open an issue and claim it; adding one is a small, self-contained change.
 
