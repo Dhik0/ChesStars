@@ -14,15 +14,12 @@
 
 </div>
 
-> Native Android app in Kotlin + Jetpack Compose — no WebView, no bundled browser engine. **Requires Android 9 (API 28) or newer.**
->
-> **Download:** [GitHub Releases](https://github.com/Dhik0/ChesStars/releases/latest) · **QQ group `1056621315`** ([join](https://qm.qq.com/q/yJm7ocJ5fO)) for update notifications.
 
 ## Project status
 
 | | |
 | :--- | :--- |
-| **ChesStars 2.5.2** — native Android, this repository | ✅ Released · Android 9+ · signed APK on [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
+| **ChesStars ** — native Android, this repository | ✅ Released · Android 9+ · signed APK on [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
 | **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ Stable · Web / PWA / iOS / Android / PC |
 
 ## Why ChesStars?
