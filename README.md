@@ -19,7 +19,7 @@
 
 | | |
 | :--- | :--- |
-| **ChesStars ** — native Android, this repository | ✅ Released · Android 9+ · signed APK on [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
+| **ChesStars** — native Android, this repository | ✅ Released · Android 9+ · signed APK on [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
 | **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ Stable · Web / PWA / iOS / Android / PC |
 
 ## Why ChesStars?
