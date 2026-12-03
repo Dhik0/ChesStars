@@ -14,10 +14,6 @@
 
 </div>
 
-> ### ✅ ChesStars 2.5.2 已发布
-> 原生 Android 应用，Kotlin + Jetpack Compose——不含 WebView，也不打包浏览器内核。**支持 Android 9（API 28）及以上。**
->
-> **下载：**[GitHub Releases](https://github.com/Dhik0/ChesStars/releases/latest) · **QQ 群 `1056621315`**（[点击加群](https://qm.qq.com/q/yJm7ocJ5fO)）获取版本更新通知。
 
 ## 项目状态
 
