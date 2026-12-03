@@ -19,7 +19,7 @@
 
 | | |
 | :--- | :--- |
-| **ChesStars 2.5.2** —— 原生 Android（本仓库） | ✅ 已发布 · Android 9+ · 签名 APK 见 [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
+| **ChesStars** —— 原生 Android（本仓库） | ✅ 已发布 · Android 9+ · 签名 APK 见 [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
 | **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ 稳定版 · 网页 / PWA / iOS / Android / PC |
 
 ## 为什么选 ChesStars
