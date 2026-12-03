@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.brawldraft.assistant.R
 import com.brawldraft.assistant.data.engine.ActiveKind
 import com.brawldraft.assistant.data.engine.ActiveSlot
+import com.brawldraft.assistant.data.engine.BrawlerSearch
 import com.brawldraft.assistant.data.engine.Candidate
 import com.brawldraft.assistant.data.engine.CounterLight
 import com.brawldraft.assistant.data.engine.DraftPhase
@@ -102,7 +103,6 @@ import com.brawldraft.assistant.ui.screens.draft.visibleScore
 import com.brawldraft.assistant.ui.screens.draft.toMatchRecord
 import com.brawldraft.assistant.ui.screens.history.MatchSaveSheet
 import com.brawldraft.assistant.ui.theme.SemanticColors
-import java.util.Locale
 
 /** 底部操作台与推荐卡的高度补间时长。与槽位微交互同一档节奏，不超过 250ms。 */
 private const val OPERATING_BAR_RESIZE_MS = 220
@@ -173,15 +173,11 @@ fun DraftScreen(
         }
     }
 
-    val filtered = remember(orderedCandidates, classFilter, query, languageTag, index) {
+    val filtered = remember(orderedCandidates, classFilter, query, index) {
         orderedCandidates.filter { candidate ->
             val brawler = index.brawlerById[candidate.id]
             val matchesClass = classFilter == null || brawler?.brawlerClass == classFilter
-            val matchesQuery = query.isBlank() ||
-                brawler?.names?.forLanguageTag(languageTag)?.contains(query, ignoreCase = true) == true ||
-                brawler?.name?.contains(query, ignoreCase = true) == true ||
-                brawler?.key?.contains(query.lowercase(Locale.US)) == true
-            matchesClass && matchesQuery
+            matchesClass && BrawlerSearch.matches(brawler, query)
         }
     }
 
