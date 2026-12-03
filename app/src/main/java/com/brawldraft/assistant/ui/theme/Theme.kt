@@ -35,8 +35,9 @@ val LocalWallpaperActive = compositionLocalOf { false }
 /**
  * ChesStars 主题入口。
  *
- * 设置自定义壁纸后，[wallpaperSeedColor] 由图片提取并作为 MaterialKolor 的种子；
- * 否则用当前色卡种子色。风格、色彩标准与纯黑选项在两种情况下都生效。
+ * 壁纸只负责背景：主题种子色默认取当前色卡的 `seedColor`，只有用户显式打开
+ * 「跟随壁纸取色」时，才用 [wallpaperSeedColor]（从图片提取的颜色）顶替种子色。
+ * 风格、色彩标准与纯黑选项在两种情况下都生效。
  */
 @Composable
 fun ChesStarsTheme(
@@ -46,14 +47,20 @@ fun ChesStarsTheme(
 ) {
     val isDark = settings.themeMode.resolveIsDark(isSystemInDarkTheme())
     val palette = settings.palette
-    val usePaletteColors = wallpaperSeedColor == null
+    val useWallpaperSeed = settings.wallpaperTint && wallpaperSeedColor != null
+    val seedColor = if (useWallpaperSeed) {
+        wallpaperSeedColor ?: Color(palette.seedColor)
+    } else {
+        Color(palette.seedColor)
+    }
+    val usePaletteColors = !useWallpaperSeed
 
     CompositionLocalProvider(
         LocalSurfaceOpacity provides settings.surfaceOpacity.coerceIn(0f, 1f),
         LocalWallpaperActive provides (settings.wallpaperPath != null),
     ) {
         DynamicMaterialTheme(
-            seedColor = wallpaperSeedColor ?: Color(palette.seedColor),
+            seedColor = seedColor,
             isDark = isDark,
             isAmoled = settings.themeMode.isAmoled,
             secondary = if (usePaletteColors) palette.secondary?.let(::Color) else null,

@@ -4,7 +4,6 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
@@ -24,7 +23,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import com.brawldraft.assistant.data.HistoryRepository
 import com.brawldraft.assistant.data.SettingsRepository
@@ -40,6 +38,7 @@ import com.brawldraft.assistant.data.model.GradeTier
 import com.brawldraft.assistant.data.model.SfxPreset
 import com.brawldraft.assistant.data.sfx.ReviewSfxStore
 import com.brawldraft.assistant.data.sfx.SfxPlayer
+import com.brawldraft.assistant.data.theme.WallpaperLoadResult
 import com.brawldraft.assistant.data.theme.WallpaperStore
 import com.brawldraft.assistant.data.update.UpdateChecker
 import com.brawldraft.assistant.data.update.UpdateInfo
@@ -55,7 +54,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 class MainActivity : ComponentActivity() {
 
@@ -88,37 +86,6 @@ class MainActivity : ComponentActivity() {
 
             LaunchedEffect(isDark) {
                 applySystemBarAppearance(isDark)
-            }
-
-            /* ---------------- 自定义壁纸：解码 + 提取主题种子色 ---------------- */
-
-            var wallpaperBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
-            var wallpaperSeed by remember { mutableStateOf<ComposeColor?>(null) }
-
-            LaunchedEffect(settings.wallpaperPath) {
-                val path = settings.wallpaperPath
-                if (path.isNullOrBlank()) {
-                    wallpaperBitmap = null
-                    wallpaperSeed = null
-                    return@LaunchedEffect
-                }
-                val bitmap = withContext(Dispatchers.Default) {
-                    runCatching {
-                        val source = ImageDecoder.createSource(File(path))
-                        ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                            val sample = maxOf(1, minOf(info.size.width, info.size.height) / 1080)
-                            decoder.setTargetSampleSize(sample)
-                        }.asImageBitmap()
-                    }.getOrNull()
-                }
-                wallpaperBitmap = bitmap
-                wallpaperSeed = bitmap?.let { image ->
-                    withContext(Dispatchers.Default) {
-                        runCatching {
-                            image.themeColor(fallback = ComposeColor(settings.palette.seedColor))
-                        }.getOrNull()
-                    }
-                }
             }
 
             /* ---------------- 数据仓库：缓存 → 内置 → 静默远端 ---------------- */
@@ -157,15 +124,65 @@ class MainActivity : ComponentActivity() {
             var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
             var checkingUpdate by remember { mutableStateOf(false) }
 
+            /* ---------------- 自定义壁纸：解码 + 提取主题种子色 ---------------- */
+
+            var wallpaperBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+            var wallpaperSeed by remember { mutableStateOf<ComposeColor?>(null) }
+            var wallpaperLoading by remember { mutableStateOf(false) }
+
+            LaunchedEffect(settings.wallpaperPath, settings.wallpaperTint) {
+                val path = settings.wallpaperPath
+                wallpaperLoading = !path.isNullOrBlank()
+                when (val result = wallpaperStore.load(path)) {
+                    WallpaperLoadResult.Absent -> {
+                        wallpaperBitmap = null
+                        wallpaperSeed = null
+                    }
+
+                    is WallpaperLoadResult.Loaded -> {
+                        wallpaperBitmap = result.bitmap
+                        // 只有打开「跟随壁纸取色」才做提色；否则省掉这次开销，主题用色卡种子色
+                        wallpaperSeed = if (settings.wallpaperTint) {
+                            withContext(Dispatchers.Default) {
+                                runCatching {
+                                    result.bitmap.themeColor(
+                                        fallback = ComposeColor(settings.palette.seedColor),
+                                    )
+                                }.getOrNull()
+                            }
+                        } else {
+                            null
+                        }
+                    }
+
+                    // 路径指向的文件已经不可用：清掉无效路径，界面回落色卡并提示一次
+                    WallpaperLoadResult.Invalid -> {
+                        wallpaperBitmap = null
+                        wallpaperSeed = null
+                        settingsRepository.setWallpaperPath(null)
+                        message = context.getString(R.string.wallpaper_invalid)
+                    }
+                }
+                wallpaperLoading = false
+            }
+
             /** 相册选图落到应用内部文件，避免 URI 授权过期后壁纸失效。 */
             fun applyWallpaper(uri: Uri) {
                 scope.launch {
+                    val previous = settings.wallpaperPath
                     val path = withContext(Dispatchers.IO) { wallpaperStore.import(uri) }
                     if (path == null) {
                         message = context.getString(R.string.wallpaper_failed)
-                    } else {
-                        settingsRepository.setWallpaperPath(path)
+                        return@launch
                     }
+                    // 新文件写成功才动路径；路径写不进去就撤掉新文件，旧壁纸原样保留
+                    val saved = runCatching { settingsRepository.setWallpaperPath(path) }.isSuccess
+                    if (!saved) {
+                        withContext(Dispatchers.IO) { wallpaperStore.delete(path) }
+                        message = context.getString(R.string.wallpaper_failed)
+                        return@launch
+                    }
+                    withContext(Dispatchers.IO) { wallpaperStore.delete(previous) }
                 }
             }
 
@@ -256,6 +273,7 @@ class MainActivity : ComponentActivity() {
                     ChesStarsApp(
                         settings = settings,
                         wallpaper = wallpaperBitmap,
+                        wallpaperLoading = wallpaperLoading,
                         engineState = engineState,
                         records = records,
                         dataDate = snapshot?.dataDate,
@@ -346,6 +364,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         onWallpaperSelected = ::applyWallpaper,
+                        onWallpaperTintChange = { scope.launch { settingsRepository.setWallpaperTint(it) } },
                         onDeleteWallpaper = ::deleteWallpaper,
                         onSurfaceOpacityChange = { scope.launch { settingsRepository.setSurfaceOpacity(it) } },
                         onColorSpecChange = { scope.launch { settingsRepository.setColorSpec(it) } },

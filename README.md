@@ -14,7 +14,7 @@
 
 </div>
 
-> ### ✅ ChesStars 2.5.1 is out
+> ### ✅ ChesStars 2.5.2 is out
 > Native Android app in Kotlin + Jetpack Compose — no WebView, no bundled browser engine. **Requires Android 9 (API 28) or newer.**
 >
 > **Download:** [GitHub Releases](https://github.com/Dhik0/ChesStars/releases/latest) · **QQ group `1056621315`** ([join](https://qm.qq.com/q/yJm7ocJ5fO)) for update notifications.
@@ -23,7 +23,7 @@
 
 | | |
 | :--- | :--- |
-| **ChesStars 2.5.1** — native Android, this repository | ✅ Released · Android 9+ · signed APK on [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
+| **ChesStars 2.5.2** — native Android, this repository | ✅ Released · Android 9+ · signed APK on [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
 | **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ Stable · Web / PWA / iOS / Android / PC |
 
 ## Why ChesStars?
@@ -54,7 +54,7 @@ Ships in **English**, **简体中文** and **繁體中文**, and follows your sy
 
 ## Screenshots
 
-> Captured from **ChesStars 2.5.1** on Android.
+> Captured from **ChesStars 2.5.2** on Android.
 
 <table>
   <tr>
@@ -100,7 +100,7 @@ A few rules the codebase holds itself to:
 
 ## Download & install
 
-The signed APK ships as `ChesStars-v2.5.1.apk` on the [latest GitHub Release](https://github.com/Dhik0/ChesStars/releases/latest). The same build is announced in **QQ group `1056621315`** ([join](https://qm.qq.com/q/yJm7ocJ5fO)).
+The signed APK ships as `ChesStars-v2.5.2.apk` on the [latest GitHub Release](https://github.com/Dhik0/ChesStars/releases/latest). The same build is announced in **QQ group `1056621315`** ([join](https://qm.qq.com/q/yJm7ocJ5fO)).
 
 - **Requires Android 9 (API 28) or newer.**
 - Open the downloaded APK and allow installs from your browser or file manager if Android asks.

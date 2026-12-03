@@ -50,6 +50,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                         ?: defaults.paletteId,
                 ).id,
                 wallpaperPath = preferences[Keys.WallpaperPath] ?: defaults.wallpaperPath,
+                wallpaperTint = preferences[Keys.WallpaperTint] ?: defaults.wallpaperTint,
                 surfaceOpacity = (preferences[Keys.SurfaceOpacity] ?: defaults.surfaceOpacity)
                     .coerceIn(0f, 1f),
                 colorSpec = preferences[Keys.ColorSpec].asEnum(defaults.colorSpec),
@@ -76,13 +77,14 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.PaletteStyle] = style.name }
     }
 
+    /**
+     * 只改色卡 ID，不碰 `wallpaper_path`。
+     *
+     * 壁纸与色卡是两条独立的设置：色卡在壁纸之下作为回落，切色卡不该把壁纸弄丢。
+     */
     suspend fun setPaletteId(id: String) {
         val normalized = paletteById(id).id
-        dataStore.edit { preferences ->
-            preferences[Keys.PaletteId] = normalized
-            // 选了色卡就等于退出自定义壁纸，壁纸文件留在磁盘但不再参与主题。
-            preferences.remove(Keys.WallpaperPath)
-        }
+        dataStore.edit { it[Keys.PaletteId] = normalized }
     }
 
     suspend fun setWallpaperPath(path: String?) {
@@ -93,6 +95,11 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 preferences[Keys.WallpaperPath] = path
             }
         }
+    }
+
+    /** 壁纸取色开关；与 `wallpaper_path` 独立，删壁纸不会顺手改掉用户的偏好。 */
+    suspend fun setWallpaperTint(enabled: Boolean) {
+        dataStore.edit { it[Keys.WallpaperTint] = enabled }
     }
 
     suspend fun setSurfaceOpacity(opacity: Float) {
@@ -152,6 +159,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             } else {
                 preferences[Keys.WallpaperPath] = next.wallpaperPath
             }
+            preferences[Keys.WallpaperTint] = next.wallpaperTint
             preferences[Keys.SurfaceOpacity] = next.surfaceOpacity.coerceIn(0f, 1f)
             preferences[Keys.ColorSpec] = next.colorSpec.name
             preferences[Keys.Language] = next.language.name
@@ -187,6 +195,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val PaletteId = stringPreferencesKey("palette_id")
         val SeedColor = stringPreferencesKey("seed_color")
         val WallpaperPath = stringPreferencesKey("wallpaper_path")
+        val WallpaperTint = booleanPreferencesKey("wallpaper_tint")
         val SurfaceOpacity = floatPreferencesKey("surface_opacity")
         val ColorSpec = stringPreferencesKey("color_spec")
         val Language = stringPreferencesKey("language")

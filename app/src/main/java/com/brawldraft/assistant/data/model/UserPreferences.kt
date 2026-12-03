@@ -199,6 +199,8 @@ data class AppSettings(
     val paletteId: String = SeedColor.KleinBlue.name,
     /** 用户自定义壁纸在应用内部文件的路径；null 表示未设置。 */
     val wallpaperPath: String? = null,
+    /** 是否用壁纸图片提取的颜色当主题种子色；false 时主题只用 [paletteId] 的种子色。 */
+    val wallpaperTint: Boolean = false,
     /** 底部导航栏与设置项胶囊底板的透明度，1f 为完全不透明。 */
     val surfaceOpacity: Float = 1f,
     val colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2021,

@@ -115,9 +115,12 @@
     <string name="theme_mode_dark">深色</string>
     <string name="theme_mode_pure_black">纯黑深色模式</string>
     <string name="theme_custom_wallpaper">自定义壁纸</string>
+    <string name="theme_wallpaper_remove">移除自定义壁纸</string>
+    <string name="theme_wallpaper_tint">跟随壁纸取色</string>
     <string name="theme_surface_opacity">Tab 与底板透明度</string>
     <string name="theme_opacity_value">%1$d%%</string>
     <string name="wallpaper_failed">无法应用这张图片</string>
+    <string name="wallpaper_invalid">自定义壁纸已失效，已恢复当前色卡</string>
     <string name="theme_wallpaper_delete_title">删除自定义壁纸？</string>
     <string name="theme_wallpaper_delete_message">删除后将恢复当前色卡。</string>
 

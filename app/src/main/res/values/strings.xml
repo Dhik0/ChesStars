@@ -115,9 +115,12 @@
     <string name="theme_mode_dark">Dark</string>
     <string name="theme_mode_pure_black">Pure black</string>
     <string name="theme_custom_wallpaper">Custom wallpaper</string>
+    <string name="theme_wallpaper_remove">Remove custom wallpaper</string>
+    <string name="theme_wallpaper_tint">Match wallpaper colors</string>
     <string name="theme_surface_opacity">Tab &amp; surface opacity</string>
     <string name="theme_opacity_value">%1$d%%</string>
     <string name="wallpaper_failed">Couldn\'t apply this image</string>
+    <string name="wallpaper_invalid">Custom wallpaper is no longer available; switched back to the palette</string>
     <string name="theme_wallpaper_delete_title">Delete custom wallpaper?</string>
     <string name="theme_wallpaper_delete_message">The current palette will be used again.</string>
 

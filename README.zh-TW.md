@@ -14,7 +14,7 @@
 
 </div>
 
-> ### ✅ ChesStars 2.5.1 已發布
+> ### ✅ ChesStars 2.5.2 已發布
 > 原生 Android 應用程式，Kotlin + Jetpack Compose——不含 WebView，也不打包瀏覽器核心。**支援 Android 9（API 28）及以上。**
 >
 > **下載：**[GitHub Releases](https://github.com/Dhik0/ChesStars/releases/latest) · **QQ 群 `1056621315`**（[點擊加群](https://qm.qq.com/q/yJm7ocJ5fO)）取得版本更新通知。
@@ -23,7 +23,7 @@
 
 | | |
 | :--- | :--- |
-| **ChesStars 2.5.1** —— 原生 Android（本倉庫） | ✅ 已發布 · Android 9+ · 簽章 APK 見 [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
+| **ChesStars 2.5.2** —— 原生 Android（本倉庫） | ✅ 已發布 · Android 9+ · 簽章 APK 見 [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
 | **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ 穩定版 · 網頁 / PWA / iOS / Android / PC |
 
 ## 為什麼選 ChesStars
@@ -54,7 +54,7 @@
 
 ## 介面預覽
 
-> 以下截圖取自 **ChesStars 2.5.1**（Android）。
+> 以下截圖取自 **ChesStars 2.5.2**（Android）。
 
 <table>
   <tr>
@@ -100,7 +100,7 @@
 
 ## 下載與安裝
 
-簽章 APK 以 `ChesStars-v2.5.1.apk` 形式發佈於 [GitHub Releases 最新版](https://github.com/Dhik0/ChesStars/releases/latest)，同一版本也會在 **QQ 群 `1056621315`**（[點擊加群](https://qm.qq.com/q/yJm7ocJ5fO)）同步通知。
+簽章 APK 以 `ChesStars-v2.5.2.apk` 形式發佈於 [GitHub Releases 最新版](https://github.com/Dhik0/ChesStars/releases/latest)，同一版本也會在 **QQ 群 `1056621315`**（[點擊加群](https://qm.qq.com/q/yJm7ocJ5fO)）同步通知。
 
 - **支援 Android 9（API 28）及以上。**
 - 下載後直接開啟 APK，系統詢問時允許瀏覽器或檔案管理器安裝即可。

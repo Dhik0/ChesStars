@@ -115,9 +115,12 @@
     <string name="theme_mode_dark">深色</string>
     <string name="theme_mode_pure_black">純黑深色模式</string>
     <string name="theme_custom_wallpaper">自訂桌布</string>
+    <string name="theme_wallpaper_remove">移除自訂桌布</string>
+    <string name="theme_wallpaper_tint">跟隨桌布取色</string>
     <string name="theme_surface_opacity">Tab 與底板透明度</string>
     <string name="theme_opacity_value">%1$d%%</string>
     <string name="wallpaper_failed">無法套用這張圖片</string>
+    <string name="wallpaper_invalid">自訂桌布已失效，已恢復目前色卡</string>
     <string name="theme_wallpaper_delete_title">刪除自訂桌布？</string>
     <string name="theme_wallpaper_delete_message">刪除後將恢復目前色卡。</string>
 

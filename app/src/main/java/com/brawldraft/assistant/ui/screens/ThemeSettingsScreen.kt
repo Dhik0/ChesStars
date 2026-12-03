@@ -27,12 +27,15 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -89,12 +92,15 @@ fun ThemeSettingsScreen(
     paletteId: String,
     hasWallpaper: Boolean,
     wallpaper: ImageBitmap?,
+    wallpaperLoading: Boolean,
+    wallpaperTint: Boolean,
     surfaceOpacity: Float,
     paletteStyle: PaletteStyle,
     colorSpec: ColorSpec.SpecVersion,
     onThemeModeChange: (ThemeMode) -> Unit,
     onPaletteChange: (String, PaletteStyle?) -> Unit,
     onWallpaperSelected: (Uri) -> Unit,
+    onWallpaperTintChange: (Boolean) -> Unit,
     onDeleteWallpaper: () -> Unit,
     onSurfaceOpacityChange: (Float) -> Unit,
     onPaletteStyleChange: (PaletteStyle) -> Unit,
@@ -147,23 +153,30 @@ fun ThemeSettingsScreen(
                                 null
                             },
                         ) {
-                            if (wallpaper != null) {
-                                Image(
+                            when {
+                                // 换图后先转圈：预览只认 DataStore 里的新路径，不拿旧 bitmap 顶替
+                                wallpaperLoading -> CircularProgressIndicator(
+                                    modifier = Modifier.size(20.dp),
+                                    strokeWidth = 2.dp,
+                                )
+
+                                wallpaper != null -> Image(
                                     bitmap = wallpaper,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.size(42.dp).clip(CircleShape),
                                 )
-                            } else {
-                                WallpaperPickerMark()
+
+                                else -> WallpaperPickerMark()
                             }
                         }
                     }
                     items(ALL_PALETTES, key = { it.id }) { palette ->
                         PaletteSwatch(
                             label = stringResource(palette.labelRes),
-                            selected = !hasWallpaper && paletteId == palette.id,
-                            showName = !hasWallpaper && paletteId == palette.id,
+                            // 壁纸与色卡互相独立：壁纸生效时色卡仍标出当前选中项，点它不会退出壁纸
+                            selected = paletteId == palette.id,
+                            showName = paletteId == palette.id,
                             onClick = { onPaletteChange(palette.id, palette.preferredStyle) },
                         ) {
                             PaletteRing(
@@ -175,6 +188,33 @@ fun ThemeSettingsScreen(
                         }
                     }
                 }
+            }
+        }
+
+        // 移除壁纸是独立动作，不藏在色卡点击里；确认弹窗仍走长按同一条路径
+        if (hasWallpaper) {
+            SettingsGroup {
+                item {
+                    ListItem(
+                        leadingContent = {
+                            Icon(Icons.Rounded.Colorize, contentDescription = null)
+                        },
+                        trailingContent = {
+                            Switch(
+                                checked = wallpaperTint,
+                                onCheckedChange = onWallpaperTintChange,
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    ) {
+                        Text(stringResource(R.string.theme_wallpaper_tint))
+                    }
+                }
+                action(
+                    icon = Icons.Rounded.Delete,
+                    title = stringResource(R.string.theme_wallpaper_remove),
+                    onClick = { confirmDeleteWallpaper = true },
+                )
             }
         }
 
