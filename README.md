@@ -14,7 +14,6 @@
 
 </div>
 
-> ### ✅ ChesStars 2.5.2 is out
 > Native Android app in Kotlin + Jetpack Compose — no WebView, no bundled browser engine. **Requires Android 9 (API 28) or newer.**
 >
 > **Download:** [GitHub Releases](https://github.com/Dhik0/ChesStars/releases/latest) · **QQ group `1056621315`** ([join](https://qm.qq.com/q/yJm7ocJ5fO)) for update notifications.
