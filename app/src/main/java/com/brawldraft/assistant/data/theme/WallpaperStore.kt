@@ -54,6 +54,27 @@ class WallpaperStore(private val context: Context) {
         }
     }
 
+    /** 导出备份用：读回当前壁纸的文件字节。 */
+    suspend fun readBytes(path: String?): ByteArray? = withContext(Dispatchers.IO) {
+        path?.takeIf { it.isNotBlank() }
+            ?.let(::File)
+            ?.takeIf { it.isFile && it.length() > 0L }
+            ?.readBytes()
+    }
+
+    /** 导入备份用：把字节写进新的内部文件，返回新路径；失败返回 null。 */
+    suspend fun importBytes(bytes: ByteArray): String? = withContext(Dispatchers.IO) {
+        val file = File(context.filesDir, newFileName())
+        runCatching {
+            file.writeBytes(bytes)
+            if (file.length() <= 0L) error("empty file")
+            file.absolutePath
+        }.getOrElse {
+            file.delete()
+            null
+        }
+    }
+
     /** 读取并解码壁纸；文件缺失、为空或解码失败时返回 [WallpaperLoadResult.Invalid]。 */
     suspend fun load(path: String?): WallpaperLoadResult = withContext(Dispatchers.Default) {
         if (path.isNullOrBlank()) return@withContext WallpaperLoadResult.Absent

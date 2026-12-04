@@ -5,9 +5,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import com.brawldraft.assistant.R
 import com.brawldraft.assistant.data.backup.BackupStore
+import kotlinx.coroutines.launch
 
 /**
  * 备份导入 / 导出的两个入口。
@@ -30,26 +32,29 @@ internal class BackupActions(
  */
 @Composable
 internal fun rememberBackupActions(
-    buildBackupJson: () -> String,
+    buildBackupJson: suspend () -> String,
     onImportBackupText: (String) -> Unit,
     onBackupMessage: (String) -> Unit,
 ): BackupActions {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val written = runCatching {
-            context.contentResolver.openOutputStream(uri)?.use { stream ->
-                stream.write(buildBackupJson().toByteArray(Charsets.UTF_8))
-            } ?: error("无法打开目标文件")
-        }.isSuccess
-        onBackupMessage(
-            context.getString(
-                if (written) R.string.backup_exported else R.string.backup_failed,
-            ),
-        )
+        scope.launch {
+            val written = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { stream ->
+                    stream.write(buildBackupJson().toByteArray(Charsets.UTF_8))
+                } ?: error("无法打开目标文件")
+            }.isSuccess
+            onBackupMessage(
+                context.getString(
+                    if (written) R.string.backup_exported else R.string.backup_failed,
+                ),
+            )
+        }
     }
 
     val importLauncher = rememberLauncherForActivityResult(

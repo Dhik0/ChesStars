@@ -29,6 +29,25 @@ class ReviewSfxStore(private val context: Context) {
         }.getOrNull()
     }
 
+    /** 导出备份用：读回一档自定义音频的文件字节；只认应用内部的 file Uri。 */
+    suspend fun readBytes(storedUri: String?): ByteArray? = withContext(Dispatchers.IO) {
+        storedUri?.takeIf { it.startsWith("file://") }
+            ?.let { Uri.parse(it).path }
+            ?.let(::File)
+            ?.takeIf { it.isFile && it.length() > 0L }
+            ?.readBytes()
+    }
+
+    /** 导入备份用：写一档音频的内部副本，返回新的 file Uri。 */
+    suspend fun importBytes(tier: GradeTier, bytes: ByteArray): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val dir = File(context.filesDir, DIRECTORY).apply { mkdirs() }
+            val file = File(dir, fileName(tier))
+            file.writeBytes(bytes)
+            Uri.fromFile(file).toString()
+        }.getOrNull()
+    }
+
     /** 删除一档自定义音频的本地副本；旧版本留下的 content Uri 只清记录。 */
     suspend fun delete(tier: GradeTier, storedUri: String?) = withContext(Dispatchers.IO) {
         runCatching {

@@ -88,6 +88,24 @@
     <string name="settings_group_appearance">Appearance &amp; feel</string>
     <string name="settings_group_review">Review &amp; results</string>
     <string name="settings_group_data">Data &amp; backup</string>
+    <string name="settings_blocked">Blocked heroes</string>
+    <string name="settings_blocked_count">%1$d blocked</string>
+    <string name="settings_blocked_clear">Clear all</string>
+    <string name="settings_blocked_hint">Pick suggestions only — ban suggestions and the full pool are unchanged</string>
+    <string name="settings_blocked_empty">No heroes found</string>
+    <string name="settings_custom_alias">Custom aliases</string>
+    <string name="custom_alias_count">%1$d aliases</string>
+    <string name="custom_alias_info">Alias info</string>
+    <string name="custom_alias_hint">On-device search only</string>
+    <string name="custom_alias_total">%1$d aliases added</string>
+    <string name="custom_alias_empty">No heroes found</string>
+    <string name="custom_alias_info_body">· Tap a hero to add aliases\n· A hero can have several aliases\n· Long-press an alias to delete it\n· Aliases stay on this device\n· Just type them in search</string>
+    <string name="custom_alias_input_hint">Add an alias</string>
+    <string name="custom_alias_add">Add</string>
+    <string name="custom_alias_empty_sheet">No aliases yet</string>
+    <string name="custom_alias_limit">Up to %1$d aliases</string>
+    <string name="custom_alias_delete_title">Delete alias?</string>
+    <string name="custom_alias_delete_message">“%1$s” will be removed from this hero.</string>
 
     <!-- Settings sub-pages -->
     <string name="settings_review">Review &amp; results</string>
@@ -177,7 +195,10 @@
     <string name="action_retry">Retry</string>
     <string name="action_reset">Reset</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
     <string name="action_delete">Delete</string>
+    <string name="action_fullscreen_landscape">Fullscreen landscape</string>
+    <string name="action_exit_fullscreen">Exit fullscreen</string>
 
     <!-- Map picker -->
     <string name="picker_title">Choose a map</string>
@@ -186,6 +207,8 @@
     <!-- Draft board -->
     <string name="draft_first_ally">Blue first</string>
     <string name="draft_first_enemy">Red first</string>
+    <string name="draft_first_pick_hint">Choose a side to start bans and picks</string>
+    <string name="draft_waiting_first_pick">Waiting for first pick</string>
     <string name="draft_first_ally_chip">Blue</string>
     <string name="draft_first_enemy_chip">Red</string>
     <string name="draft_undo">Undo</string>
@@ -226,7 +249,7 @@
 
     <!-- Score breakdown -->
     <string name="detail_win_rate_line">Win %1$s%% · Pick %2$s</string>
-    <string name="detail_no_sample">No games on this map</string>
+    <string name="brawler_data_limited">Limited data</string>
     <string name="detail_score_ban">Ban score</string>
     <string name="detail_score_dynamic">Dynamic score</string>
     <string name="detail_breakdown_base">Map strength</string>
@@ -250,7 +273,7 @@
     <string name="reason_ban_first_pickable">First-pickable, easy for the enemy to take</string>
     <string name="reason_ban_win_rate">Smoothed win rate %1$s over %2$d games</string>
     <string name="reason_ban_threat">Very high overall threat</string>
-    <string name="reason_ban_no_sample">No games on this map, scored as neutral 50</string>
+    <string name="reason_ban_no_sample">No games on this map</string>
     <string name="reason_pick_base">Map strength %1$s</string>
     <string name="reason_pick_base_neutral">No games on this map, strength scored as neutral 50</string>
     <string name="reason_pick_no_reveal">Enemy has not revealed yet, counter weight inactive</string>
@@ -417,4 +440,8 @@
     <string name="update_later">Later</string>
     <string name="update_latest">Already on the latest version (v%1$s)</string>
     <string name="update_failed">Check failed, verify your network and retry</string>
+
+    <!-- Debug only -->
+    <string name="debug_diagnostics_title">Diagnostics</string>
+    <string name="debug_diagnostics_toggle">Window diagnostics</string>
 </resources>

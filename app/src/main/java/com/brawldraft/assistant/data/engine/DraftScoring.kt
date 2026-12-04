@@ -86,7 +86,7 @@ fun DraftState.toContext(): DraftContext = DraftContext(
 @Immutable
 data class ScoreReason(
     val tone: Tone,
-    @StringRes val textRes: Int,
+    @param:StringRes val textRes: Int,
     val args: List<Any> = emptyList(),
     /** 该项对总分的实际加减分（用于明细面板右侧数字） */
     val delta: Double? = null,

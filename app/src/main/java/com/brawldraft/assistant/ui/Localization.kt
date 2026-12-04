@@ -78,9 +78,9 @@ fun currentLanguageTag(language: AppLanguage): String {
 /**
  * 在 Compose 顶层注入语言配置。
  *
- * 只替换 [LocalConfiguration] 与 [LocalResources]，[LocalContext] 保持为 Activity，
- * 这样 [androidx.compose.material3.ModalBottomSheet] 这类需要 Window token 的组件不会因为
- * 拿到 Application / ConfigurationContext 而崩溃。
+ * 只替换 [LocalResources]，[LocalContext] 保持为 Activity（[androidx.compose.material3.ModalBottomSheet]
+ * 这类需要 Window token 的组件不能拿到 ConfigurationContext），
+ * [LocalConfiguration] 也不再覆盖，保持系统给的实时值。
  */
 @Composable
 fun ProvideAppLocale(
@@ -90,6 +90,13 @@ fun ProvideAppLocale(
     val context = LocalContext.current
     val locale = language.toLocale() ?: systemLocale()
 
+    // 这里**不能**把 `context.resources.configuration` 再塞回 LocalConfiguration：
+    // 它是 Activity 首次创建时的快照，而 Manifest 的 configChanges 已接管旋转与
+    // 小窗尺寸变化，Activity 不会重建，那份快照就永远停在启动那一刻。
+    //
+    // 之前就是这么写的，导致任何读 LocalConfiguration 的地方（设置页的横竖屏判断）
+    // 在小窗里读到的都是冷启动时的方向。现在只替换语言资源，LocalConfiguration 保持
+    // 系统实时值，窗口拖动 / 旋转 / 分屏都能立刻反映出来。
     val localizedResources = remember(context, language) {
         val configuration = Configuration(context.resources.configuration).apply { setLocale(locale) }
         context.createConfigurationContext(configuration).resources
@@ -98,7 +105,6 @@ fun ProvideAppLocale(
     SideEffect { Locale.setDefault(locale) }
 
     CompositionLocalProvider(
-        LocalConfiguration provides localizedResources.configuration,
         LocalResources provides localizedResources,
         content = content,
     )

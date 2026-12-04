@@ -880,7 +880,8 @@ object ReviewEngine {
         val eligible = (record.result == MatchResult.Win || record.result == MatchResult.Loss) &&
             score != null
 
-        if (!eligible || score == null) {
+        // eligible 已经蕴含 score != null，这里不再重复判空
+        if (!eligible) {
             return MatchReview(
                 recordId = record.id,
                 eligible = false,

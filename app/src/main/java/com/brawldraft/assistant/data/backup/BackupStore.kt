@@ -3,15 +3,18 @@ package com.brawldraft.assistant.data.backup
 import com.brawldraft.assistant.data.history.HistoryCodec
 import com.brawldraft.assistant.data.model.AppLanguage
 import com.brawldraft.assistant.data.model.AppSettings
+import com.brawldraft.assistant.data.model.GradeTier
 import com.brawldraft.assistant.data.model.HistoryDisplayMode
 import com.brawldraft.assistant.data.model.MatchRecord
 import com.brawldraft.assistant.data.model.PaletteStyle
+import com.brawldraft.assistant.data.model.SfxPreset
 import com.brawldraft.assistant.data.model.ThemeMode
 import com.brawldraft.assistant.data.model.paletteById
 import com.materialkolor.dynamiccolor.ColorSpec
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
+import java.util.Base64
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
@@ -50,6 +53,28 @@ object BackupStore {
         val revealInterval: Float,
         val reviewSfxVolume: Float,
         val reviewSfxMuted: Boolean,
+        /**
+         * 自定义英雄别名，沿用 DataStore 里的 JSON 对象字符串。
+         * null = 备份来自还没支持该字段的旧版本，导入时保持现状。
+         */
+        val customBrawlerAliasesJson: String? = null,
+        /** 可空 = 旧备份没有这个字段，导入时保持现状。 */
+        val wallpaperTint: Boolean? = null,
+        /** 屏蔽英雄 ID；可空含义同上。 */
+        val blockedBrawlerIds: Set<Int>? = null,
+        /** 评级 → 音效预设名；可空含义同上。 */
+        val reviewSfxByTier: Map<String, String>? = null,
+    )
+
+    /**
+     * 设备相关、无法只靠路径带走的文件内容。
+     *
+     * 壁纸与自定义音频在应用内部存的是新生成的文件名 / file Uri，换机后原路径无效，
+     * 所以备份里放字节（Base64），恢复时由各 Store 重新落盘并生成新路径。
+     */
+    data class Assets(
+        val wallpaper: String? = null,
+        val reviewSfx: Map<String, String> = emptyMap(),
     )
 
     data class File(
@@ -59,6 +84,8 @@ object BackupStore {
         val appVersion: String,
         val records: List<MatchRecord>,
         val prefs: Prefs,
+        /** null = 旧备份，没有文件载荷，导入时保持现状。 */
+        val assets: Assets? = null,
     )
 
     /** 导入失败的原因分类，界面据此给不同提示（都只说结论，不暴露内部结构）。 */
@@ -81,6 +108,7 @@ object BackupStore {
         prefs: Prefs,
         appVersion: String,
         now: Long = System.currentTimeMillis(),
+        assets: Assets = Assets(),
     ): String = JSONObject().apply {
         put("schema", SCHEMA)
         put("version", VERSION)
@@ -100,6 +128,33 @@ object BackupStore {
                 put("revealInterval", prefs.revealInterval.toDouble())
                 put("reviewSfxVolume", prefs.reviewSfxVolume.toDouble())
                 put("reviewSfxMuted", prefs.reviewSfxMuted)
+                prefs.customBrawlerAliasesJson?.let {
+                    put("customBrawlerAliasesJson", it)
+                }
+                prefs.wallpaperTint?.let { put("wallpaperTint", it) }
+                prefs.blockedBrawlerIds?.let { ids ->
+                    put("blockedBrawlerIds", JSONArray().apply { ids.forEach(::put) })
+                }
+                prefs.reviewSfxByTier?.let { byTier ->
+                    put(
+                        "reviewSfxByTier",
+                        JSONObject().apply { byTier.forEach { (tier, preset) -> put(tier, preset) } },
+                    )
+                }
+            },
+        )
+        put(
+            "assets",
+            JSONObject().apply {
+                assets.wallpaper?.let { put("wallpaper", it) }
+                if (assets.reviewSfx.isNotEmpty()) {
+                    put(
+                        "reviewSfx",
+                        JSONObject().apply {
+                            assets.reviewSfx.forEach { (tier, payload) -> put(tier, payload) }
+                        },
+                    )
+                }
             },
         )
     }.toString()
@@ -141,12 +196,16 @@ object BackupStore {
                 appVersion = root.optString("appVersion"),
                 records = records,
                 prefs = readPrefs(root.optJSONObject("prefs"), current = null),
+                assets = readAssets(root.optJSONObject("assets")),
             ),
         )
     }
 
     /** 当前设置 → 可导出的偏好子集。 */
-    fun fromSettings(settings: AppSettings): Prefs = Prefs(
+    fun fromSettings(
+        settings: AppSettings,
+        customBrawlerAliasesJson: String? = null,
+    ): Prefs = Prefs(
         themeMode = settings.themeMode.name,
         paletteStyle = settings.paletteStyle.name,
         seedColor = settings.paletteId,
@@ -157,6 +216,14 @@ object BackupStore {
         revealInterval = settings.revealInterval,
         reviewSfxVolume = settings.reviewSfxVolume,
         reviewSfxMuted = settings.reviewSfxMuted,
+        customBrawlerAliasesJson = customBrawlerAliasesJson,
+        wallpaperTint = settings.wallpaperTint,
+        blockedBrawlerIds = settings.blockedBrawlerIds,
+        reviewSfxByTier = buildMap {
+            settings.reviewSfxByTier.forEach { (tier, preset) ->
+                put(tier.name, preset.name)
+            }
+        },
     )
 
     /**
@@ -178,6 +245,13 @@ object BackupStore {
         revealInterval = prefs.revealInterval.coerceIn(0.2f, 2f),
         reviewSfxVolume = prefs.reviewSfxVolume.coerceIn(0f, 1f),
         reviewSfxMuted = prefs.reviewSfxMuted,
+        wallpaperTint = prefs.wallpaperTint ?: current.wallpaperTint,
+        blockedBrawlerIds = prefs.blockedBrawlerIds ?: current.blockedBrawlerIds,
+        reviewSfxByTier = GradeTier.entries.associateWith { tier ->
+            val saved = prefs.reviewSfxByTier?.get(tier.name)
+            val fallback = current.reviewSfxByTier[tier] ?: SfxPreset.None
+            saved?.let { enumOf(it, SfxPreset.entries, fallback) } ?: fallback
+        },
     )
 
     /** 导出文件名：`chesstars-backup-2026-11-29.json`，按日期排序天然有序。 */
@@ -204,8 +278,46 @@ object BackupStore {
             reviewSfxVolume = raw.optDouble("reviewSfxVolume", fallback.reviewSfxVolume.toDouble())
                 .toFloat(),
             reviewSfxMuted = raw.optBoolean("reviewSfxMuted", fallback.reviewSfxMuted),
+            customBrawlerAliasesJson = raw
+                .optString("customBrawlerAliasesJson", "")
+                .takeIf { it.isNotEmpty() },
+            wallpaperTint = raw.takeIf { it.has("wallpaperTint") }
+                ?.optBoolean("wallpaperTint"),
+            blockedBrawlerIds = raw.optJSONArray("blockedBrawlerIds")?.let { array ->
+                buildSet {
+                    for (i in 0 until array.length()) {
+                        array.optInt(i, -1).takeIf { it > 0 }?.let(::add)
+                    }
+                }
+            },
+            reviewSfxByTier = raw.optJSONObject("reviewSfxByTier")?.let { obj ->
+                buildMap {
+                    GradeTier.entries.forEach { tier ->
+                        obj.optString(tier.name, "").takeIf { it.isNotEmpty() }?.let { put(tier.name, it) }
+                    }
+                }
+            },
         )
     }
+
+    private fun readAssets(raw: JSONObject?): Assets? {
+        if (raw == null) return null
+        val wallpaper = raw.optString("wallpaper", "").takeIf { it.isNotEmpty() }
+        val sfx = raw.optJSONObject("reviewSfx")?.let { obj ->
+            buildMap {
+                GradeTier.entries.forEach { tier ->
+                    obj.optString(tier.name, "").takeIf { it.isNotEmpty() }?.let { put(tier.name, it) }
+                }
+            }
+        }.orEmpty()
+        return Assets(wallpaper = wallpaper, reviewSfx = sfx)
+    }
+
+    /** 文件载荷统一走 Base64，备份仍是一个纯 JSON 文件。 */
+    fun encodePayload(bytes: ByteArray): String = Base64.getEncoder().encodeToString(bytes)
+
+    /** 载荷损坏时由调用方 runCatching，坏数据不该让整份备份导入失败。 */
+    fun decodePayload(payload: String): ByteArray = Base64.getDecoder().decode(payload)
 
     private fun <T : Enum<T>> enumOf(name: String, values: List<T>, fallback: T): T =
         values.firstOrNull { it.name == name } ?: fallback

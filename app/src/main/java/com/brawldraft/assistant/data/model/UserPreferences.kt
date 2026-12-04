@@ -8,7 +8,7 @@ import com.materialkolor.dynamiccolor.ColorSpec
 /**
  * 主题模式：跟随系统 / 浅色 / 深色 / 纯黑 AMOLED。
  */
-enum class ThemeMode(@StringRes val labelRes: Int) {
+enum class ThemeMode(@param:StringRes val labelRes: Int) {
     System(R.string.theme_mode_system),
     Light(R.string.theme_mode_light),
     Dark(R.string.theme_mode_dark),
@@ -18,7 +18,7 @@ enum class ThemeMode(@StringRes val labelRes: Int) {
 /**
  * 色彩风格，映射到 MaterialKolor 的 [com.materialkolor.PaletteStyle]。
  */
-enum class PaletteStyle(@StringRes val labelRes: Int) {
+enum class PaletteStyle(@param:StringRes val labelRes: Int) {
     TonalSpot(R.string.palette_tonal_spot),
     Neutral(R.string.palette_neutral),
     Vibrant(R.string.palette_vibrant),
@@ -34,7 +34,7 @@ enum class PaletteStyle(@StringRes val labelRes: Int) {
  * 内置种子色预设。[argb] 为 0xAARRGGBB 形式的颜色值。
  */
 enum class SeedColor(
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     val argb: Long,
 ) {
     KleinBlue(R.string.seed_klein_blue, 0xFF002FA7L),
@@ -50,19 +50,21 @@ enum class SeedColor(
 /**
  * 一张可选色卡。[seedColor] 为 0xAARRGGBB 主种子色，
  * [secondary] / [tertiary] 为可选的覆盖色，留空时由 MaterialKolor 从种子色推导。
- * [preferredStyle] 是收藏色卡点击时自动套用的风格；内置色卡留空，保持用户当前选择。
+ * [preferredStyle] 是该色卡自带的外观风格：色卡预览只按它渲染，不读全局「色彩风格」，
+ * 因此任意一张的选中都不会改变其他色卡的观感。留空时预览固定按 TonalSpot 渲染。
  */
 @Immutable
 data class ThemePalette(
     val id: String,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     val seedColor: Long,
     val secondary: Long? = null,
     val tertiary: Long? = null,
     val preferredStyle: PaletteStyle? = null,
 )
 
-/** 内置精选色卡：沿用旧版种子色，保证历史 DataStore / 备份里的 ID 能原样恢复。 */
+/** 内置精选色卡：沿用旧版种子色，保证历史 DataStore / 备份里的 ID 能原样恢复。
+ *  不带 preferredStyle：点击时保持用户当前的「色彩风格」，预览固定按 TonalSpot 渲染。 */
 val BUILT_IN_PALETTES: List<ThemePalette> = SeedColor.entries.map { seed ->
     ThemePalette(id = seed.name, labelRes = seed.labelRes, seedColor = seed.argb)
 }
@@ -171,7 +173,7 @@ fun paletteById(id: String): ThemePalette =
  * 应用内语言。[languageTag] 为 null 表示跟随系统。
  */
 enum class AppLanguage(
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     val languageTag: String?,
 ) {
     System(R.string.language_system, null),
@@ -183,7 +185,7 @@ enum class AppLanguage(
 /**
  * 战绩数值的展示精度。
  */
-enum class HistoryDisplayMode(@StringRes val labelRes: Int) {
+enum class HistoryDisplayMode(@param:StringRes val labelRes: Int) {
     Precise(R.string.history_mode_precise),
     Approximate(R.string.history_mode_approximate),
 }
@@ -206,6 +208,13 @@ data class AppSettings(
     val colorSpec: ColorSpec.SpecVersion = ColorSpec.SpecVersion.SPEC_2021,
     val language: AppLanguage = AppLanguage.System,
     val historyDisplayMode: HistoryDisplayMode = HistoryDisplayMode.Precise,
+    /**
+     * 个人屏蔽的英雄 ID 集合。
+     *
+     * 只影响展示层：推荐候选与英雄池都会跳过这些英雄，算分引擎、Ban 顺位与
+     * 已保存的战绩一律不受影响。空集 = 与未引入该功能时完全一致。
+     */
+    val blockedBrawlerIds: Set<Int> = emptySet(),
     val reviewSfxByTier: Map<GradeTier, SfxPreset> = defaultSfxByTier(),
     val reviewSfxVolume: Float = 0.8f,
     /** 复盘逐个揭晓评级的间隔（秒），0.2~2.0，0.1 步进；音效与流光跟着同一拍 */

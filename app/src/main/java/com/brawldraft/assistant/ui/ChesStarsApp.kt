@@ -65,6 +65,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.brawldraft.assistant.R
+import com.brawldraft.assistant.data.encodeAliases
 import com.brawldraft.assistant.data.model.AppLanguage
 import com.brawldraft.assistant.data.model.AppSettings
 import com.brawldraft.assistant.data.model.GradeTier
@@ -80,8 +81,11 @@ import com.brawldraft.assistant.data.update.UpdateInfo
 import com.brawldraft.assistant.ui.components.UpdateDialog
 import com.brawldraft.assistant.ui.navigation.AppRoutes
 import com.brawldraft.assistant.ui.navigation.TopLevelDestination
+import com.brawldraft.assistant.ui.orientation.FullscreenLandscapeController
 import com.brawldraft.assistant.ui.screens.AboutScreen
+import com.brawldraft.assistant.ui.screens.BlockedBrawlersScreen
 import com.brawldraft.assistant.ui.screens.CitationsScreen
+import com.brawldraft.assistant.ui.screens.CustomAliasScreen
 import com.brawldraft.assistant.ui.screens.DataSettingsScreen
 import com.brawldraft.assistant.ui.screens.DraftScreen
 import com.brawldraft.assistant.ui.screens.EngineErrorScreen
@@ -94,6 +98,7 @@ import com.brawldraft.assistant.ui.screens.ThemeSettingsScreen
 import com.brawldraft.assistant.ui.screens.draft.DraftSession
 import com.brawldraft.assistant.ui.screens.draft.DraftSessionSaver
 import com.brawldraft.assistant.ui.theme.LocalSurfaceOpacity
+import com.brawldraft.assistant.ui.window.LocalIsLandscapeWindow
 import kotlinx.coroutines.launch
 
 /** 双击退出的时间窗：首次返回后这段时间内再按一次才真正退出。 */
@@ -245,10 +250,12 @@ private fun CoveredPageLayer(
 @Composable
 fun ChesStarsApp(
     settings: AppSettings,
+    fullscreenLandscape: FullscreenLandscapeController,
     wallpaper: ImageBitmap?,
     wallpaperLoading: Boolean,
     engineState: EngineUiState,
     records: List<MatchRecord>,
+    customAliases: Map<Int, List<String>>,
     dataDate: String?,
     dataSourceLabel: String?,
     isPullingData: Boolean,
@@ -280,17 +287,24 @@ fun ChesStarsApp(
     onColorSpecChange: (ColorSpec.SpecVersion) -> Unit,
     onLanguageChange: (AppLanguage) -> Unit,
     onHistoryDisplayModeChange: (HistoryDisplayMode) -> Unit,
+    onBlockedBrawlerIdsChange: (Set<Int>) -> Unit,
+    onAddCustomAlias: (Int, String) -> Unit,
+    onRemoveCustomAlias: (Int, String) -> Unit,
     onReviewSfxForTierChange: (GradeTier, SfxPreset) -> Unit,
     onReviewSfxVolumeChange: (Float) -> Unit,
     onRevealIntervalChange: (Float) -> Unit,
     onReviewSfxMutedChange: (Boolean) -> Unit,
     onImportReviewSfx: (GradeTier, Uri) -> Unit,
     onDeleteReviewSfx: (GradeTier) -> Unit,
+    buildBackupAssets: suspend () -> BackupStore.Assets,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val pagerState = rememberPagerState(pageCount = { TopLevelDestination.entries.size })
+
+    /** 窗口横竖由根布局实测，页面不再各自去猜 orientation。 */
+    val isLandscapeWindow = LocalIsLandscapeWindow.current
 
     // BP 进度挂在应用层：退到选图页再进来不会丢，旋转屏幕也不会丢
     val draftSession = rememberSaveable(saver = DraftSessionSaver) { DraftSession() }
@@ -310,6 +324,14 @@ fun ChesStarsApp(
         onMessageShown()
     }
     var lastBackAt by rememberSaveable { mutableLongStateOf(0L) }
+
+    /**
+     * Debug 构建的窗口诊断浮层开关。
+     *
+     * 状态挂在这里而不是 DataStore：它只服务于当次调试，进程重启回到默认开启，
+     * 也不需要为 Release 预留一个永远用不到的持久化字段。
+     */
+    var diagnosticsVisible by rememberSaveable { mutableStateOf(true) }
 
     val currentTab = TopLevelDestination.entries.getOrNull(pagerState.targetPage)
         ?: TopLevelDestination.Draft
@@ -561,10 +583,18 @@ fun ChesStarsApp(
 
                             TopLevelDestination.Settings -> SettingsScreen(
                                 language = settings.language,
+                                blockedCount = settings.blockedBrawlerIds.size,
+                                customAliasCount = customAliases.values.sumOf { it.size },
+                                diagnosticsVisible = diagnosticsVisible,
+                                onDiagnosticsVisibleChange = { diagnosticsVisible = it },
                                 onLanguageChange = onLanguageChange,
                                 onOpenThemeSettings = { navController.navigate(AppRoutes.THEME_SETTINGS) },
                                 onOpenReviewSettings = { navController.navigate(AppRoutes.REVIEW_SETTINGS) },
                                 onOpenDataSettings = { navController.navigate(AppRoutes.DATA_SETTINGS) },
+                                onOpenBlockedSettings = { navController.navigate(AppRoutes.BLOCKED_SETTINGS) },
+                                onOpenCustomAliasSettings = {
+                                    navController.navigate(AppRoutes.CUSTOM_ALIAS_SETTINGS)
+                                },
                             )
 
                             TopLevelDestination.About -> AboutScreen(
@@ -573,8 +603,12 @@ fun ChesStarsApp(
                                 buildBackupJson = {
                                     BackupStore.build(
                                         records = records,
-                                        prefs = BackupStore.fromSettings(settings),
+                                        prefs = BackupStore.fromSettings(
+                                            settings,
+                                            encodeAliases(customAliases),
+                                        ),
                                         appVersion = currentVersion,
+                                        assets = buildBackupAssets(),
                                     )
                                 },
                                 onImportBackupText = ::handleImportBackup,
@@ -598,7 +632,10 @@ fun ChesStarsApp(
                         index = index,
                         session = draftSession,
                         settings = settings,
+                        fullscreenLandscape = fullscreenLandscape,
+                        isLandscapeWindow = isLandscapeWindow,
                         records = records,
+                        customAliases = customAliases,
                         dataDate = dataDate,
                         onBack = { navController.popBackStack() },
                         onOpenMapPicker = {
@@ -607,6 +644,8 @@ fun ChesStarsApp(
                         onPlayReviewSfx = onPlayReviewSfx,
                         onSaveMatch = onSaveMatch,
                         onShowMessage = showMessage,
+                        diagnosticsVisible = diagnosticsVisible,
+                        onDismissDiagnostics = { diagnosticsVisible = false },
                     )
                 }
             }
@@ -662,12 +701,37 @@ fun ChesStarsApp(
                     buildBackupJson = {
                         BackupStore.build(
                             records = records,
-                            prefs = BackupStore.fromSettings(settings),
+                            prefs = BackupStore.fromSettings(
+                                settings,
+                                encodeAliases(customAliases),
+                            ),
                             appVersion = currentVersion,
+                            assets = buildBackupAssets(),
                         )
                     },
                     onImportBackupText = ::handleImportBackup,
                     onBackupMessage = showMessage,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(route = AppRoutes.BLOCKED_SETTINGS) {
+                BlockedBrawlersScreen(
+                    index = engineState.index,
+                    blockedIds = settings.blockedBrawlerIds,
+                    customAliases = customAliases,
+                    languageTag = currentLanguageTag(settings.language),
+                    onBlockedIdsChange = onBlockedBrawlerIdsChange,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(route = AppRoutes.CUSTOM_ALIAS_SETTINGS) {
+                CustomAliasScreen(
+                    index = engineState.index,
+                    aliases = customAliases,
+                    onAddAlias = onAddCustomAlias,
+                    onRemoveAlias = onRemoveCustomAlias,
                     onBack = { navController.popBackStack() },
                 )
             }

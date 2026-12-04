@@ -11,8 +11,8 @@ import com.brawldraft.assistant.R
  * [AppSettings.reviewSfxCustomUris] 里。
  */
 enum class SfxPreset(
-    @StringRes val labelRes: Int,
-    @RawRes val rawRes: Int?,
+    @param:StringRes val labelRes: Int,
+    @param:RawRes val rawRes: Int?,
 ) {
     None(R.string.sfx_none, null),
     Pro2025(R.string.sfx_pro_2025, R.raw.sfx_pro_2025),

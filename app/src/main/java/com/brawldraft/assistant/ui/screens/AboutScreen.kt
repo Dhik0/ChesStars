@@ -180,7 +180,7 @@ private val ColorScheme.isDarkScheme: Boolean
 fun AboutScreen(
     currentVersion: String,
     checkingUpdate: Boolean,
-    buildBackupJson: () -> String,
+    buildBackupJson: suspend () -> String,
     onImportBackupText: (String) -> Unit,
     onBackupMessage: (String) -> Unit,
     onCheckUpdate: () -> Unit,

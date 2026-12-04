@@ -2,6 +2,7 @@ package com.brawldraft.assistant.data.legacy
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.util.Log
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -148,7 +149,12 @@ class LegacyWebViewMigrator(
         return HistoryCodec.fromJsonArray(normalized)
     }
 
-    /** 旧偏好逐项映射；没有原生对应项的键（微染色、屏蔽名单等）保持现状。 */
+    /**
+     * 旧偏好逐项映射；没有原生对应项的键（微染色等）保持现状。
+     *
+     * 屏蔽名单单独走 [decodeBlockedIds]：它是唯一一项「集合」形状的数据，
+     * 解析失败只让这一项回落空集，不影响其它设置项与战绩的迁移。
+     */
     private fun decodeSettings(dump: JSONObject, current: AppSettings): AppSettings {
         fun value(key: String): String? = dump.optString(key).takeIf { it.isNotBlank() }
 
@@ -188,7 +194,29 @@ class LegacyWebViewMigrator(
             reviewSfxVolume = volume,
             revealInterval = interval,
             reviewSfxMuted = muted,
+            blockedBrawlerIds = decodeBlockedIds(valueOf(dump, KEY_BLOCKED)),
         )
+    }
+
+    /**
+     * 旧版屏蔽名单（`brawl.draft.blockedBrawlers`，JSON 正整数数组）→ ID 集合。
+     *
+     * 解析失败只记一条日志并回落空集：这条数据是可选偏好，不值得为了它
+     * 让整次迁移（含战绩）作废，更不能把用户卡在「每次冷启动都重试」的状态里。
+     */
+    private fun decodeBlockedIds(raw: String?): Set<Int> {
+        if (raw.isNullOrBlank()) return emptySet()
+        return runCatching {
+            val array = JSONArray(raw)
+            buildSet {
+                for (index in 0 until array.length()) {
+                    val id = array.optInt(index, 0)
+                    if (id > 0) add(id)
+                }
+            }
+        }.onFailure { error ->
+            Log.w(TAG, "旧版屏蔽名单解析失败，按空集处理", error)
+        }.getOrDefault(emptySet())
     }
 
     private fun decodeIgnoredVersions(dump: JSONObject): List<String> {
@@ -203,6 +231,7 @@ class LegacyWebViewMigrator(
         dump.optString(key).takeIf { it.isNotBlank() }
 
     private companion object {
+        const val TAG = "LegacyMigrator"
         const val LEGACY_WEBVIEW_DIR = "app_webview"
         const val LEGACY_HOST = "localhost"
         const val LEGACY_ORIGIN = "https://localhost/"
@@ -215,6 +244,8 @@ class LegacyWebViewMigrator(
         const val KEY_DARK_PALETTE = "brawl.draft.darkPalette"
         const val KEY_LANG = "brawl.draft.lang"
         const val KEY_EXACT_STAT = "brawl.draft.prefs.exactStatMode"
+        /** 旧版个人屏蔽名单（JSON 正整数数组），与 `utils/blockedBrawlers` 同一个键。 */
+        const val KEY_BLOCKED = "brawl.draft.blockedBrawlers"
         const val KEY_SFX_VOLUME = "brawl.draft.prefs.sfxVolume"
         const val KEY_REVEAL_INTERVAL = "brawl.draft.prefs.revealInterval"
         const val KEY_SFX_MUTED = "brawl.draft.sfxMuted"

@@ -18,7 +18,7 @@ import com.brawldraft.assistant.R
  */
 enum class TopLevelDestination(
     val route: String,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
@@ -59,6 +59,12 @@ object AppRoutes {
 
     /** 数据与备份二级页：数据日期 / 来源 / 拉取 / 导入导出。 */
     const val DATA_SETTINGS = "settings/data"
+
+    /** 屏蔽英雄二级页：搜索 / 职业筛选 / 逐个解除与清空。 */
+    const val BLOCKED_SETTINGS = "settings/blocked"
+
+    /** 自定义别名二级页：按稀有度分组的英雄池与别名数量。 */
+    const val CUSTOM_ALIAS_SETTINGS = "settings/custom_alias"
 
     /** 引用二级页：数据来源与项目致谢。 */
     const val CITATIONS = "about/citations"

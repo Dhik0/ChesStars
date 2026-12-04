@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -57,6 +59,7 @@ import com.brawldraft.assistant.data.model.MapConfig
 import com.brawldraft.assistant.ui.image.MapThumb
 import com.brawldraft.assistant.ui.image.ModeIcon
 import com.brawldraft.assistant.ui.theme.SemanticColors
+import com.brawldraft.assistant.ui.window.LocalIsLandscapeWindow
 
 /**
  * 模式展开 / 收起的时长。
@@ -89,7 +92,8 @@ fun MapPickerScreen(
     modifier: Modifier = Modifier,
 ) {
     /** 展开状态（多开，非手风琴）：用户可以同时摊开几个模式对比着看。 */
-    var openModes by remember { mutableStateOf(emptySet<String>()) }
+    var openModes by rememberSaveable { mutableStateOf(emptySet<String>()) }
+    val listState = rememberLazyListState()
 
     val grouped = remember(index) {
         SemanticColors.MODE_ORDER.mapNotNull { mode ->
@@ -99,8 +103,11 @@ fun MapPickerScreen(
     }
 
     PageSurface(modifier = modifier) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            TopAppBar(
+        Box(modifier = Modifier.fillMaxSize()) {
+            // 列数只看窗口宽高比：小窗横屏同样排三列，不要求绝对宽度够 600dp
+            val columns = if (LocalIsLandscapeWindow.current) 3 else 2
+            Column(modifier = Modifier.fillMaxSize()) {
+                TopAppBar(
                 title = { Text(stringResource(R.string.picker_title)) },
                 navigationIcon = {
                     if (onBack != null) {
@@ -118,6 +125,7 @@ fun MapPickerScreen(
             )
 
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
@@ -153,7 +161,7 @@ fun MapPickerScreen(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    maps.chunked(2).forEach { row ->
+                                    maps.chunked(columns).forEach { row ->
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             row.forEach { map ->
                                                 MapCard(
@@ -165,7 +173,9 @@ fun MapPickerScreen(
                                                 )
                                             }
                                             // 单数行补一个空位，避免最后一张卡被拉成整行宽
-                                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                                            repeat(columns - row.size) {
+                                                Spacer(Modifier.weight(1f))
+                                            }
                                         }
                                     }
                                 }
@@ -174,6 +184,7 @@ fun MapPickerScreen(
                     }
                 }
             }
+        }
         }
     }
 }

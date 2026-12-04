@@ -1,6 +1,7 @@
 package com.brawldraft.assistant.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,6 +31,7 @@ import com.brawldraft.assistant.R
 import com.brawldraft.assistant.data.engine.MetaIndex
 import com.brawldraft.assistant.data.model.BrawlMeta
 import com.brawldraft.assistant.ui.localizedTierLabel
+import com.brawldraft.assistant.ui.window.LocalIsLandscapeWindow
 import java.util.Locale
 
 /**
@@ -46,7 +48,7 @@ fun DataSettingsScreen(
     dataSourceLabel: String?,
     isPullingData: Boolean,
     onPullData: () -> Unit,
-    buildBackupJson: () -> String,
+    buildBackupJson: suspend () -> String,
     onImportBackupText: (String) -> Unit,
     onBackupMessage: (String) -> Unit,
     onBack: () -> Unit,
@@ -64,25 +66,45 @@ fun DataSettingsScreen(
         onBack = onBack,
         modifier = modifier,
     ) {
-        DataOverviewCard(
-            meta = meta,
-            dataDate = dataDate,
-            dataSourceLabel = dataSourceLabel,
-        )
-
-        PullDataButton(isPullingData = isPullingData, onPullData = onPullData)
-
-        SettingsGroup {
-            nav(
-                icon = Icons.Rounded.UploadFile,
-                title = stringResource(R.string.settings_backup_export),
-                onClick = backupActions.export,
+        @Composable
+        fun OverviewColumn() {
+            DataOverviewCard(
+                meta = meta,
+                dataDate = dataDate,
+                dataSourceLabel = dataSourceLabel,
             )
-            nav(
-                icon = Icons.Rounded.Download,
-                title = stringResource(R.string.settings_backup_import),
-                onClick = backupActions.import,
-            )
+            PullDataButton(isPullingData = isPullingData, onPullData = onPullData)
+        }
+
+        @Composable
+        fun BackupGroup() {
+            SettingsGroup {
+                nav(
+                    icon = Icons.Rounded.UploadFile,
+                    title = stringResource(R.string.settings_backup_export),
+                    onClick = backupActions.export,
+                )
+                nav(
+                    icon = Icons.Rounded.Download,
+                    title = stringResource(R.string.settings_backup_import),
+                    onClick = backupActions.import,
+                )
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // 双栏只看窗口宽高比：横着放就分两栏，竖着放单栏。
+            if (LocalIsLandscapeWindow.current) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) { OverviewColumn() }
+                    Column(modifier = Modifier.weight(1f)) { BackupGroup() }
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    OverviewColumn()
+                    BackupGroup()
+                }
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ package com.brawldraft.assistant.ui.screens.history
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,15 +38,19 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,10 +71,55 @@ import com.brawldraft.assistant.data.model.PlayerStat
 import com.brawldraft.assistant.ui.image.BrawlerAvatar
 import com.brawldraft.assistant.ui.theme.SemanticColors
 import com.brawldraft.assistant.ui.theme.TeamColors
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.math.roundToInt
 
 /** 大数值统一按「万」录入：界面 `8.02` ↔ 存储 `80200`。 */
 private const val WAN = 10000
+
+/** 未保存的 6 人输入随 SavedState 走，旋转 / 进程回收后继续编辑。 */
+private val StatDraftsSaver = Saver<SnapshotStateList<StatDraft>, String>(
+    save = { drafts ->
+        JSONArray().apply {
+            drafts.forEach { draft ->
+                put(
+                    JSONObject().apply {
+                        put("k", draft.kills)
+                        put("d", draft.deaths)
+                        put("dm", draft.damage)
+                        put("h", draft.healing)
+                        put("t", draft.taken)
+                        put("o", draft.objective)
+                        put("self", draft.isSelf)
+                        put("star", draft.isStar)
+                    },
+                )
+            }
+        }.toString()
+    },
+    restore = { raw ->
+        mutableStateListOf<StatDraft>().apply {
+            runCatching { JSONArray(raw) }.getOrNull()?.let { array ->
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    add(
+                        StatDraft(
+                            kills = item.optString("k"),
+                            deaths = item.optString("d"),
+                            damage = item.optString("dm"),
+                            healing = item.optString("h"),
+                            taken = item.optString("t"),
+                            objective = item.optString("o"),
+                            isSelf = item.optBoolean("self"),
+                            isStar = item.optBoolean("star"),
+                        ),
+                    )
+                }
+            }
+        }
+    },
+)
 
 /**
  * 战绩录入抽屉。
@@ -102,17 +153,20 @@ fun MatchSaveSheet(
     onSaveAndReview: (MatchRecord) -> Unit,
 ) {
     val objectiveKind = ObjectiveKind.of(record.mode)
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
 
-    var score by remember { mutableStateOf(record.score) }
+    var score by rememberSaveable { mutableStateOf(record.score) }
     /** 战绩分栏：false = 我方，true = 敌方。一次只渲染一边的 3 行。 */
-    var enemyTab by remember { mutableStateOf(false) }
-    val allyDrafts = remember {
+    var enemyTab by rememberSaveable { mutableStateOf(false) }
+    val allyDrafts = rememberSaveable(saver = StatDraftsSaver) {
         mutableStateListOf<StatDraft>().apply {
             record.statsOf(ally = true).forEach { add(StatDraft.from(it, objectiveKind)) }
         }
     }
-    val enemyDrafts = remember {
+    val enemyDrafts = rememberSaveable(saver = StatDraftsSaver) {
         mutableStateListOf<StatDraft>().apply {
             record.statsOf(ally = false).forEach { add(StatDraft.from(it, objectiveKind)) }
         }
@@ -160,7 +214,12 @@ fun MatchSaveSheet(
     }
 
     ModalBottomSheet(onDismissRequest = { close() }, sheetState = sheetState) {
-        Column(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 720.dp)
+                .align(Alignment.Center),
+        ) {
             // 头部：这一局是哪张图、哪个模式
             Row(
                 modifier = Modifier
@@ -378,6 +437,7 @@ fun MatchSaveSheet(
                     ),
                 )
             }
+        }
         }
     }
 }

@@ -31,7 +31,7 @@ import com.brawldraft.assistant.R
  * 地址只作为跳转目标，副标题由地址派生，不额外存一份文案。
  */
 private data class CitationItem(
-    @StringRes val nameRes: Int,
+    @param:StringRes val nameRes: Int,
     val url: String,
 )
 
@@ -126,7 +126,7 @@ private fun CitationRow(
     onClick: () -> Unit,
 ) {
     ListItem(
-        headlineContent = { Text(text = name) },
+        content = { Text(text = name) },
         supportingContent = { Text(text = url.removePrefix("https://")) },
         trailingContent = {
             Icon(

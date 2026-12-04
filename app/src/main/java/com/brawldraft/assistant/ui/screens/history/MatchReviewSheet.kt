@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,18 +27,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.VolumeOff
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -48,16 +50,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -131,8 +135,11 @@ fun MatchReviewSheet(
     val review = remember(index, record) { ReviewEngine.reviewMatch(index, record) }
     if (!review.eligible) return
 
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var legendOpen by remember { mutableStateOf(false) }
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
+    var legendOpen by rememberSaveable { mutableStateOf(false) }
 
     /** 有评级的英雄，按我方 → 敌方排列。 */
     val rated = remember(review) {
@@ -142,7 +149,7 @@ fun MatchReviewSheet(
         rated.withIndex().associate { (i, player) -> cardKey(player) to i }
     }
 
-    var revealed by remember(review.recordId) { mutableIntStateOf(0) }
+    var revealed by rememberSaveable(review.recordId) { mutableIntStateOf(0) }
     /** 每张妙手卡片的特效计数：+1 即重放徽章弹跳与波纹。 */
     var fxNonces by remember(review.recordId) { mutableStateOf(emptyMap<String, Int>()) }
     /** 顶部通报条：后揭晓的妙手替换前一个，与角标同时出现。 */
@@ -182,10 +189,12 @@ fun MatchReviewSheet(
     val enemyHasData = review.enemyReviews.any { it.hasData }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
         // 固定占 90% 高度：中部列表滚动、底部「编辑战绩」常驻，小屏也不会被顶出窗口
         Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .widthIn(max = 760.dp)
+                .align(Alignment.Center)
                 .fillMaxHeight(0.9f),
         ) {
             // 顶部：地图 / 模式 / 比分 / 图例 / 音效 / 关闭
@@ -241,7 +250,11 @@ fun MatchReviewSheet(
                 }
                 IconButton(onClick = onToggleMute) {
                     Icon(
-                        imageVector = if (muted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                        imageVector = if (muted) {
+                            Icons.AutoMirrored.Rounded.VolumeOff
+                        } else {
+                            Icons.AutoMirrored.Rounded.VolumeUp
+                        },
                         contentDescription = stringResource(
                             if (muted) R.string.review_sound_off else R.string.review_sound_on,
                         ),
@@ -356,6 +369,7 @@ fun MatchReviewSheet(
             }
 
             Spacer(Modifier.height(20.dp))
+        }
         }
     }
 
@@ -958,7 +972,7 @@ private fun GradeGlyph(tier: GradeTier, size: Int) {
     val color = SemanticColors.grade(tier)
     if (tier == GradeTier.Book) {
         Icon(
-            imageVector = Icons.Rounded.MenuBook,
+            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
             contentDescription = null,
             tint = color,
             modifier = Modifier.size((size - 2).dp),

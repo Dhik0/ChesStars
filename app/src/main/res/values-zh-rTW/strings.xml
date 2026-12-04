@@ -41,7 +41,7 @@
     <string name="class_damage">火力手</string>
     <string name="class_marksman">狙擊手</string>
     <string name="class_artillery">投彈手</string>
-    <string name="class_assassin">刺客</string>
+    <string name="class_assassin">突襲者</string>
     <string name="class_control">控場</string>
     <string name="class_support">輔助</string>
 
@@ -88,6 +88,24 @@
     <string name="settings_group_appearance">外觀與體驗</string>
     <string name="settings_group_review">復盤與戰績</string>
     <string name="settings_group_data">資料與備份</string>
+    <string name="settings_blocked">封鎖英雄</string>
+    <string name="settings_blocked_count">已封鎖 %1$d 名</string>
+    <string name="settings_blocked_clear">清空全部</string>
+    <string name="settings_blocked_hint">僅影響己方選人推薦；Ban 推薦與全英雄池不受影響</string>
+    <string name="settings_blocked_empty">找不到英雄</string>
+    <string name="settings_custom_alias">自訂別名</string>
+    <string name="custom_alias_count">%1$d 個別名</string>
+    <string name="custom_alias_info">別名資訊</string>
+    <string name="custom_alias_hint">只影響本機搜尋</string>
+    <string name="custom_alias_total">已新增 %1$d 個別名</string>
+    <string name="custom_alias_empty">找不到英雄</string>
+    <string name="custom_alias_info_body">· 點擊英雄新增別名\n· 可為同一英雄新增多個別名\n· 長按別名刪除\n· 別名只儲存在本機\n· 搜尋時直接輸入即可</string>
+    <string name="custom_alias_input_hint">輸入別名</string>
+    <string name="custom_alias_add">新增</string>
+    <string name="custom_alias_empty_sheet">尚無別名</string>
+    <string name="custom_alias_limit">最多 %1$d 個別名</string>
+    <string name="custom_alias_delete_title">刪除別名？</string>
+    <string name="custom_alias_delete_message">「%1$s」將從該英雄的別名中移除。</string>
 
     <!-- 設定二級頁 -->
     <string name="settings_review">復盤與戰績</string>
@@ -177,7 +195,10 @@
     <string name="action_retry">重試</string>
     <string name="action_reset">重置</string>
     <string name="action_cancel">取消</string>
+    <string name="action_ok">確定</string>
     <string name="action_delete">刪除</string>
+    <string name="action_fullscreen_landscape">全螢幕橫向</string>
+    <string name="action_exit_fullscreen">退出全螢幕</string>
 
     <!-- 選擇地圖 -->
     <string name="picker_title">選擇地圖</string>
@@ -186,6 +207,8 @@
     <!-- BP 面板 -->
     <string name="draft_first_ally">藍先</string>
     <string name="draft_first_enemy">紅先</string>
+    <string name="draft_first_pick_hint">選擇先手後開始 Ban / 選人</string>
+    <string name="draft_waiting_first_pick">等待選擇先手</string>
     <string name="draft_first_ally_chip">藍先</string>
     <string name="draft_first_enemy_chip">紅先</string>
     <string name="draft_undo">撤回</string>
@@ -226,7 +249,7 @@
 
     <!-- 算分明細 -->
     <string name="detail_win_rate_line">勝率 %1$s%% · 出場率 %2$s</string>
-    <string name="detail_no_sample">該圖暫無對局樣本</string>
+    <string name="brawler_data_limited">資料偏少</string>
     <string name="detail_score_ban">Ban 分</string>
     <string name="detail_score_dynamic">動態分</string>
     <string name="detail_breakdown_base">地圖強度</string>
@@ -250,7 +273,7 @@
     <string name="reason_ban_first_pickable">適合先手拿，放出來容易被對面搶走</string>
     <string name="reason_ban_win_rate">平滑勝率 %1$s，樣本 %2$d 場</string>
     <string name="reason_ban_threat">綜合威脅度極高，優先 Ban</string>
-    <string name="reason_ban_no_sample">該圖暫無對局樣本，分數按中性 50 計</string>
+    <string name="reason_ban_no_sample">該圖暫無對局樣本</string>
     <string name="reason_pick_base">地圖強度 %1$s 分</string>
     <string name="reason_pick_base_neutral">該圖暫無對局樣本，地圖強度按中性 50 計</string>
     <string name="reason_pick_no_reveal">敵方尚未亮牌，對位修正暫不生效</string>
@@ -417,4 +440,8 @@
     <string name="update_later">稍後再說</string>
     <string name="update_latest">已是最新版本（v%1$s）</string>
     <string name="update_failed">檢查失敗，請檢查網路後重試</string>
+
+    <!-- 僅 Debug -->
+    <string name="debug_diagnostics_title">診斷資訊</string>
+    <string name="debug_diagnostics_toggle">視窗診斷浮層</string>
 </resources>

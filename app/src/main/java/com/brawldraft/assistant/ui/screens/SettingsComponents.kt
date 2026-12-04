@@ -7,12 +7,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -29,6 +36,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -254,29 +262,46 @@ private val PageShadowElevation = 16.dp
  * 所有设置二级页（主题 / 复盘 / 数据）共用，保证返回按钮位置与
  * 内容起始留白一致。返回走 `NavHost` 弹栈，预测性返回手势由系统接管。
  *
- * 版面分三层：固定的一行返回按钮（自带状态栏避让，替代原先 `TopAppBar` 的内边距），
- * 随后是可滚动区里左对齐的 `headlineMedium` 大标题与正文。
+ * 版面分三层：固定的一行返回按钮与可选右侧图标（自带状态栏避让，替代原先 `TopAppBar`
+ * 的内边距），随后是可滚动区里左对齐的 `headlineMedium` 大标题与正文。
  */
 @Composable
 internal fun SettingsPage(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     PageSurface(modifier = modifier, elevated = true) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .statusBarsPadding(),
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                )
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
+                ),
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.action_back),
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = stringResource(R.string.action_back),
+                    )
+                }
+                Spacer(Modifier.weight(1f))
+                Row(
+                    modifier = Modifier.padding(end = 4.dp, top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
                 )
             }
 
@@ -308,7 +333,7 @@ private fun NavigationRow(
 ) {
     ListItem(
         leadingContent = { Icon(icon, contentDescription = null) },
-        headlineContent = { Text(title) },
+        content = { Text(title) },
         trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         modifier = Modifier.clickable(onClick = onClick),
@@ -325,12 +350,13 @@ private fun ValueRow(
 ) {
     ListItem(
         leadingContent = { Icon(icon, contentDescription = null) },
-        headlineContent = { Text(title) },
+        content = { Text(title) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = value,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                 )
                 if (onClick != null) {
                     Icon(Icons.Rounded.ChevronRight, contentDescription = null)
@@ -364,7 +390,7 @@ private fun SliderRow(
     Column {
         ListItem(
             leadingContent = { Icon(icon, contentDescription = null) },
-            headlineContent = { Text(title) },
+            content = { Text(title) },
             trailingContent = {
                 Text(
                     text = formatValue(draftValue),
@@ -397,7 +423,7 @@ private fun ActionRow(
 ) {
     ListItem(
         leadingContent = { Icon(icon, contentDescription = null) },
-        headlineContent = { Text(title) },
+        content = { Text(title) },
         trailingContent = {
             if (inProgress) {
                 CircularProgressIndicator(
@@ -492,7 +518,7 @@ internal fun <T> OptionMenuRow(
     Box {
         ListItem(
             leadingContent = leadingContent,
-            headlineContent = { Text(title) },
+            content = { Text(title) },
             trailingContent = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

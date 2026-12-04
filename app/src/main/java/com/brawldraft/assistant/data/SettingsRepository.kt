@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.brawldraft.assistant.data.model.AppLanguage
 import com.brawldraft.assistant.data.model.AppSettings
@@ -56,6 +57,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 colorSpec = preferences[Keys.ColorSpec].asEnum(defaults.colorSpec),
                 language = preferences[Keys.Language].asEnum(defaults.language),
                 historyDisplayMode = preferences[Keys.HistoryDisplayMode].asEnum(defaults.historyDisplayMode),
+                blockedBrawlerIds = decodeBrawlerIdSet(preferences[Keys.BlockedBrawlerIds]),
                 reviewSfxByTier = GradeTier.entries.associateWith { tier ->
                     preferences[sfxKey(tier)].asEnum(defaults.reviewSfxByTier.getValue(tier))
                 },
@@ -118,6 +120,23 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { it[Keys.HistoryDisplayMode] = mode.name }
     }
 
+    /**
+     * 写入屏蔽名单。
+     *
+     * 存成字符串集合（`StringSet`），写入前只保留正整数并去重——脏值进不来，
+     * 界面侧也就不必再防一遍。清空时直接删键，不留一个空集合在偏好里。
+     */
+    suspend fun setBlockedBrawlerIds(ids: Set<Int>) {
+        val normalized = ids.filter { it > 0 }.map(Int::toString).toSet()
+        dataStore.edit { preferences ->
+            if (normalized.isEmpty()) {
+                preferences.remove(Keys.BlockedBrawlerIds)
+            } else {
+                preferences[Keys.BlockedBrawlerIds] = normalized
+            }
+        }
+    }
+
     suspend fun setReviewSfxForTier(tier: GradeTier, preset: SfxPreset) {
         dataStore.edit { it[sfxKey(tier)] = preset.name }
     }
@@ -164,9 +183,25 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
             preferences[Keys.ColorSpec] = next.colorSpec.name
             preferences[Keys.Language] = next.language.name
             preferences[Keys.HistoryDisplayMode] = next.historyDisplayMode.name
+            val blocked = next.blockedBrawlerIds.filter { it > 0 }.map(Int::toString).toSet()
+            if (blocked.isEmpty()) {
+                preferences.remove(Keys.BlockedBrawlerIds)
+            } else {
+                preferences[Keys.BlockedBrawlerIds] = blocked
+            }
             preferences[Keys.ReviewSfxVolume] = next.reviewSfxVolume.coerceIn(0f, 1f)
             preferences[Keys.RevealInterval] = next.revealInterval.coerceIn(0.2f, 2f)
             preferences[Keys.ReviewSfxMuted] = next.reviewSfxMuted
+            GradeTier.entries.forEach { tier ->
+                val preset = next.reviewSfxByTier[tier] ?: SfxPreset.None
+                preferences[sfxKey(tier)] = preset.name
+                val uri = next.reviewSfxCustomUris[tier]
+                if (uri == null) {
+                    preferences.remove(sfxUriKey(tier))
+                } else {
+                    preferences[sfxUriKey(tier)] = uri
+                }
+            }
         }
     }
 
@@ -200,6 +235,8 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         val ColorSpec = stringPreferencesKey("color_spec")
         val Language = stringPreferencesKey("language")
         val HistoryDisplayMode = stringPreferencesKey("history_display_mode")
+        /** 屏蔽名单：英雄 ID 的字符串集合；缺键 = 没有屏蔽任何英雄。 */
+        val BlockedBrawlerIds = stringSetPreferencesKey("blocked_brawler_ids")
         val ReviewSfxVolume = floatPreferencesKey("review_sfx_volume")
         val RevealInterval = floatPreferencesKey("reveal_interval")
         val ReviewSfxMuted = booleanPreferencesKey("review_sfx_muted")
@@ -215,6 +252,17 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
 private inline fun <reified T : Enum<T>> String?.asEnum(default: T): T =
     enumValues<T>().firstOrNull { it.name == this } ?: default
+
+/**
+ * 屏蔽名单：字符串集合 → 正整数集合。
+ *
+ * 只认能被解析成正整数的项；旧版本 / 手改过的备份里混进 `"-3"`、`"abc"` 这类脏值
+ * 一律丢弃，坏数据最多等于「少屏蔽一个」，不会让整个设置读取失败。
+ */
+private fun decodeBrawlerIdSet(raw: Set<String>?): Set<Int> =
+    raw.orEmpty().mapNotNullTo(HashSet<Int>()) { value ->
+        value.toIntOrNull()?.takeIf { id -> id > 0 }
+    }
 
 /** 忽略版本列表存成 JSON 数组字符串；损坏时当作空集。 */
 private fun decodeVersionSet(raw: String?): Set<String> {

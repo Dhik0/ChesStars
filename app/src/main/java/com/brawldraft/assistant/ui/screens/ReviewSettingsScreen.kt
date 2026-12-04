@@ -4,13 +4,16 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +33,7 @@ import com.brawldraft.assistant.R
 import com.brawldraft.assistant.data.model.GradeTier
 import com.brawldraft.assistant.data.model.HistoryDisplayMode
 import com.brawldraft.assistant.data.model.SfxPreset
+import com.brawldraft.assistant.ui.window.LocalIsLandscapeWindow
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -55,8 +60,8 @@ fun ReviewSettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var pendingImportTier by remember { mutableStateOf<GradeTier?>(null) }
-    var pendingDeleteTier by remember { mutableStateOf<GradeTier?>(null) }
+    var pendingImportTier by rememberSaveable { mutableStateOf<GradeTier?>(null) }
+    var pendingDeleteTier by rememberSaveable { mutableStateOf<GradeTier?>(null) }
 
     // 每次点「自定义音频」都重新选文件，已导入的音频可以被新文件覆盖。
     val importAudioLauncher = rememberLauncherForActivityResult(
@@ -74,61 +79,82 @@ fun ReviewSettingsScreen(
         onBack = onBack,
         modifier = modifier,
     ) {
-        SettingsGroup {
-            item {
-                OptionMenuRow(
-                    options = HistoryDisplayMode.entries,
-                    selected = historyDisplayMode,
-                    labelOf = { stringResource(it.labelRes) },
-                    onSelect = onHistoryDisplayModeChange,
-                    leadingContent = { Icon(Icons.Rounded.BarChart, contentDescription = null) },
-                    title = stringResource(R.string.settings_history_mode),
-                )
-            }
-            slider(
-                icon = Icons.Rounded.Timer,
-                title = stringResource(R.string.settings_reveal_interval),
-                value = revealInterval,
-                valueRange = 0.2f..2f,
-                steps = 17,
-                formatValue = { String.format(Locale.US, "%.1fs", it) },
-                onValueChangeFinished = onRevealIntervalChange,
-            )
-        }
-
-        SettingsGroup(title = stringResource(R.string.settings_review_sfx)) {
-            GradeTier.entries.forEach { tier ->
+        @Composable
+        fun DisplayGroup() {
+            SettingsGroup {
                 item {
-                    val hasCustomAudio = reviewSfxCustomUris[tier]?.isNotBlank() == true
-                    GradeSfxRow(
-                        tier = tier,
-                        preset = reviewSfxByTier[tier] ?: SfxPreset.None,
-                        onSelect = { preset ->
-                            if (preset == SfxPreset.Custom) {
-                                pendingImportTier = tier
-                                importAudioLauncher.launch(arrayOf("audio/*"))
-                            } else {
-                                onReviewSfxForTierChange(tier, preset)
-                                onPreviewReviewSfx(preset, null)
-                            }
-                        },
-                        onLongClick = if (hasCustomAudio) {
-                            { pendingDeleteTier = tier }
-                        } else {
-                            null
-                        },
+                    OptionMenuRow(
+                        options = HistoryDisplayMode.entries,
+                        selected = historyDisplayMode,
+                        labelOf = { stringResource(it.labelRes) },
+                        onSelect = onHistoryDisplayModeChange,
+                        leadingContent = { Icon(Icons.Rounded.BarChart, contentDescription = null) },
+                        title = stringResource(R.string.settings_history_mode),
                     )
                 }
+                slider(
+                    icon = Icons.Rounded.Timer,
+                    title = stringResource(R.string.settings_reveal_interval),
+                    value = revealInterval,
+                    valueRange = 0.2f..2f,
+                    steps = 17,
+                    formatValue = { String.format(Locale.US, "%.1fs", it) },
+                    onValueChangeFinished = onRevealIntervalChange,
+                )
             }
-            slider(
-                icon = Icons.Rounded.VolumeUp,
-                title = stringResource(R.string.settings_sfx_volume),
-                value = reviewSfxVolume,
-                valueRange = 0f..1f,
-                steps = 0,
-                formatValue = { "${(it * 100).roundToInt()}%" },
-                onValueChangeFinished = onReviewSfxVolumeChange,
-            )
+        }
+
+        @Composable
+        fun SoundGroup() {
+            SettingsGroup(title = stringResource(R.string.settings_review_sfx)) {
+                GradeTier.entries.forEach { tier ->
+                    item {
+                        val hasCustomAudio = reviewSfxCustomUris[tier]?.isNotBlank() == true
+                        GradeSfxRow(
+                            tier = tier,
+                            preset = reviewSfxByTier[tier] ?: SfxPreset.None,
+                            onSelect = { preset ->
+                                if (preset == SfxPreset.Custom) {
+                                    pendingImportTier = tier
+                                    importAudioLauncher.launch(arrayOf("audio/*"))
+                                } else {
+                                    onReviewSfxForTierChange(tier, preset)
+                                    onPreviewReviewSfx(preset, null)
+                                }
+                            },
+                            onLongClick = if (hasCustomAudio) {
+                                { pendingDeleteTier = tier }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+                slider(
+                    icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                    title = stringResource(R.string.settings_sfx_volume),
+                    value = reviewSfxVolume,
+                    valueRange = 0f..1f,
+                    steps = 0,
+                    formatValue = { "${(it * 100).roundToInt()}%" },
+                    onValueChangeFinished = onReviewSfxVolumeChange,
+                )
+            }
+        }
+
+        Box(modifier = Modifier.fillMaxWidth()) {
+            // 双栏只看窗口宽高比：横着放就分两栏，竖着放单栏。
+            if (LocalIsLandscapeWindow.current) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.weight(1f)) { DisplayGroup() }
+                    Column(modifier = Modifier.weight(1f)) { SoundGroup() }
+                }
+            } else {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    DisplayGroup()
+                    SoundGroup()
+                }
+            }
         }
     }
 
@@ -182,7 +208,7 @@ private fun GradeSfxRow(
             ) {
                 if (tier == GradeTier.Book) {
                     Icon(
-                        imageVector = Icons.Rounded.MenuBook,
+                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
                         contentDescription = null,
                         modifier = Modifier.size(20.dp),
                     )

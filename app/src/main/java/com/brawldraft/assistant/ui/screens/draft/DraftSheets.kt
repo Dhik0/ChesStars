@@ -30,10 +30,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,7 +89,7 @@ internal fun MatchupSheet(
         DraftScoring.brawlerMatchups(index, mapName, mode, brawlerId)
     }
     var tab by rememberSaveable { mutableStateOf(0) }
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     val rows = if (tab == 0) breakdown.weak else breakdown.strong
 
@@ -129,8 +130,13 @@ internal fun MatchupSheet(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = stat?.let { formatScore(it.score) } ?: "—",
-                    style = MaterialTheme.typography.titleLarge,
+                    text = stat?.let { formatScore(it.score) }
+                        ?: stringResource(R.string.brawler_data_limited),
+                    style = if (stat != null) {
+                        MaterialTheme.typography.titleLarge
+                    } else {
+                        MaterialTheme.typography.titleMedium
+                    },
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -302,7 +308,7 @@ internal fun BreakdownSheet(
 ) {
     val brawler = index.brawlerById[candidate.id]
     val breakdown = candidate.breakdown
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
     // 权重归一化：敌方亮牌不足时克制权重会缩小，这里把各项折算成合计 100%
     val totalWeight = breakdown.baseWeight + breakdown.counterWeight +
@@ -353,7 +359,7 @@ internal fun BreakdownSheet(
                                     formatPickRate(candidate.useRate),
                                 )
                             } else {
-                                stringResource(R.string.detail_no_sample)
+                                stringResource(R.string.brawler_data_limited)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -361,8 +367,16 @@ internal fun BreakdownSheet(
                     }
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = formatScore(candidate.score),
-                            style = MaterialTheme.typography.headlineSmall,
+                            text = if (candidate.hasData) {
+                                formatScore(candidate.score)
+                            } else {
+                                stringResource(R.string.brawler_data_limited)
+                            },
+                            style = if (candidate.hasData) {
+                                MaterialTheme.typography.headlineSmall
+                            } else {
+                                MaterialTheme.typography.titleMedium
+                            },
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )

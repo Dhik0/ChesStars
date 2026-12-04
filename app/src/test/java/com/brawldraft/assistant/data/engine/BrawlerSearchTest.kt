@@ -139,4 +139,18 @@ class BrawlerSearchTest {
         assertFalse(BrawlerSearch.matches(shelly, "zzz"))
         assertFalse(BrawlerSearch.matches(colt, "雪莉"))
     }
+
+    @Test
+    fun `user aliases are matched alongside built in names`() {
+        val custom = listOf("雪梨", "小谢")
+        assertTrue(BrawlerSearch.matches(shelly, "雪梨", custom))
+        assertTrue(BrawlerSearch.matches(shelly, "小谢", custom))
+        // 归一化同样生效：大小写、空格、标点都不影响
+        assertTrue(BrawlerSearch.matches(shelly, " XIAO XIE ", listOf("xiao xie")))
+        // 别名只属于该英雄：柯尔特没加这条别名就查不到
+        assertFalse(BrawlerSearch.matches(colt, "雪梨", emptyList()))
+        // 没有别名时退回内置名称匹配（「雪梨」是内置俗称，不在这一条里断言）
+        assertTrue(BrawlerSearch.matches(shelly, "雪莉", emptyList()))
+        assertFalse(BrawlerSearch.matches(shelly, "小谢", emptyList()))
+    }
 }

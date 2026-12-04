@@ -10,7 +10,7 @@ import com.brawldraft.assistant.R
  * 由 `ui/theme/SemanticColors.kt` 的 `forSurface` 统一处理。
  */
 enum class Rarity(
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     val color: Long,
 ) {
     Common(R.string.rarity_common, 0xFF68FD58),
@@ -28,7 +28,7 @@ enum class Rarity(
 
         /**
          * 取英雄稀有度；表里没有的一律按「神话」兜底。
-         * 表由旧工程 `scripts/gen-rarity.mjs` 生成，108 个英雄全覆盖。
+         * 表由旧工程 `scripts/gen-rarity.mjs` 生成，109 个英雄全覆盖。
          */
         fun of(brawlerId: Int): Rarity = BY_ID[brawlerId] ?: Mythic
 
@@ -39,7 +39,7 @@ enum class Rarity(
     }
 }
 
-/** 英雄 id → 稀有度（108 项，与旧工程 `RARITY_BY_ID` 逐条一致）。 */
+/** 英雄 id → 稀有度（109 项，与旧工程 `RARITY_BY_ID` 逐条一致）。 */
 private val BY_ID: Map<Int, Rarity> = buildMap(128) {
     put(16000000, Rarity.Common)
     put(16000001, Rarity.Rare)
@@ -147,6 +147,7 @@ private val BY_ID: Map<Int, Rarity> = buildMap(128) {
     put(16000085, Rarity.Legendary)
     put(16000099, Rarity.Legendary)
     put(16000107, Rarity.Legendary)
+    put(16000111, Rarity.Legendary)
     put(16000094, Rarity.UltraLegendary)
     put(16000102, Rarity.UltraLegendary)
 }

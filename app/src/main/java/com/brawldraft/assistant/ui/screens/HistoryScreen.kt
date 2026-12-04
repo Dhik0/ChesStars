@@ -22,8 +22,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -78,6 +81,7 @@ import com.brawldraft.assistant.ui.screens.history.MatchSaveSheet
 import com.brawldraft.assistant.ui.screens.history.formatMatchTime
 import com.brawldraft.assistant.ui.theme.SemanticColors
 import com.brawldraft.assistant.ui.theme.TeamColors
+import com.brawldraft.assistant.ui.window.LocalIsLandscapeWindow
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -114,7 +118,8 @@ fun HistoryScreen(
     var showClearDialog by rememberSaveable { mutableStateOf(false) }
     var editingId by rememberSaveable { mutableStateOf<String?>(null) }
     var reviewingId by rememberSaveable { mutableStateOf<String?>(null) }
-    var pendingHint by remember { mutableStateOf(false) }
+    var pendingHint by rememberSaveable { mutableStateOf(false) }
+    val gridState = rememberLazyGridState()
 
     val editing = records.firstOrNull { it.id == editingId }
     val reviewing = records.firstOrNull { it.id == reviewingId }?.takeIf { it.isReviewable }
@@ -146,62 +151,84 @@ fun HistoryScreen(
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    item(key = "summary", contentType = "summary") {
-                        HistorySummaryCard(records = records, displayMode = displayMode)
-                    }
+                Box(modifier = Modifier.fillMaxSize()) {
+                    // 双列只看窗口宽高比：小窗横屏也排两列
+                    val columns = if (LocalIsLandscapeWindow.current) 2 else 1
+                    LazyVerticalGrid(
+                        state = gridState,
+                        columns = GridCells.Fixed(columns),
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = 12.dp,
+                            end = 12.dp,
+                            top = 8.dp,
+                            bottom = 24.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        item(
+                            key = "summary",
+                            contentType = "summary",
+                            span = { GridItemSpan(maxLineSpan) },
+                        ) {
+                            HistorySummaryCard(records = records, displayMode = displayMode)
+                        }
 
-                    val pending = records.count { it.result == MatchResult.Pending }
-                    if (pending > 0) {
-                        item(key = "pendingHint", contentType = "hint") {
-                            Text(
-                                text = stringResource(R.string.history_pending_hint, pending),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = SemanticColors.Gold,
-                                modifier = Modifier.padding(horizontal = 4.dp),
+                        val pending = records.count { it.result == MatchResult.Pending }
+                        if (pending > 0) {
+                            item(
+                                key = "pendingHint",
+                                contentType = "hint",
+                                span = { GridItemSpan(maxLineSpan) },
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.history_pending_hint, pending),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = SemanticColors.Gold,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                            }
+                        }
+
+                        if (pendingHint) {
+                            item(
+                                key = "reviewHint",
+                                contentType = "hint",
+                                span = { GridItemSpan(maxLineSpan) },
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.review_pending_hint),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                            }
+                        }
+
+                        items(records, key = { it.id }, contentType = { "match" }) { record ->
+                            MatchCard(
+                                record = record,
+                                index = index,
+                                languageTag = languageTag,
+                                displayMode = displayMode,
+                                modifier = Modifier.animateItem(
+                                    fadeInSpec = tween(ITEM_FADE_MS, easing = FastOutSlowInEasing),
+                                    placementSpec = tween(ITEM_PLACEMENT_MS, easing = FastOutSlowInEasing),
+                                    fadeOutSpec = tween(ITEM_FADE_MS, easing = FastOutSlowInEasing),
+                                ),
+                                onOpenReview = {
+                                    if (record.isReviewable) {
+                                        reviewingId = record.id
+                                    } else {
+                                        pendingHint = true
+                                        editingId = record.id
+                                    }
+                                },
+                                onEdit = { editingId = record.id },
+                                onDelete = { onDelete(record.id) },
                             )
                         }
-                    }
-
-                    if (pendingHint) {
-                        item(key = "reviewHint", contentType = "hint") {
-                            Text(
-                                text = stringResource(R.string.review_pending_hint),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 4.dp),
-                            )
-                        }
-                    }
-
-                    items(records, key = { it.id }, contentType = { "match" }) { record ->
-                        MatchCard(
-                            record = record,
-                            index = index,
-                            languageTag = languageTag,
-                            displayMode = displayMode,
-                            // 删除 / 新增一条时，其余条目平滑补位；同一条记录内容变化
-                            // （补录数据后）不会触发位移，因为 key 没变。
-                            modifier = Modifier.animateItem(
-                                fadeInSpec = tween(ITEM_FADE_MS, easing = FastOutSlowInEasing),
-                                placementSpec = tween(ITEM_PLACEMENT_MS, easing = FastOutSlowInEasing),
-                                fadeOutSpec = tween(ITEM_FADE_MS, easing = FastOutSlowInEasing),
-                            ),
-                            onOpenReview = {
-                                if (record.isReviewable) {
-                                    reviewingId = record.id
-                                } else {
-                                    pendingHint = true
-                                    editingId = record.id
-                                }
-                            },
-                            onEdit = { editingId = record.id },
-                            onDelete = { onDelete(record.id) },
-                        )
                     }
                 }
             }
@@ -356,7 +383,7 @@ private fun MatchCard(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var confirming by remember { mutableStateOf(false) }
+    var confirming by rememberSaveable { mutableStateOf(false) }
     val win = record.result == MatchResult.Win
     val loss = record.result == MatchResult.Loss
 

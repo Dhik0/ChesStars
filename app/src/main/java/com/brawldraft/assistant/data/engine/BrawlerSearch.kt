@@ -23,12 +23,12 @@ object BrawlerSearch {
     /**
      * 名称表里出现过的繁体字 → 简体字，两张表按下标一一对应。
      *
-     * 只覆盖 `brawlers.json` 的 `names.zhTW` 实际用到的 44 组字，用来把官方繁体名
+     * 只覆盖 `brawlers.json` 的 `names.zhTW` 实际用到的 45 组字，用来把官方繁体名
      * 折成简体，让 `丝塔诺娃`（官方繁体名 `絲塔諾娃` 的简体写法）这类输入能命中。
      * 新增英雄若带来新的繁体字，在这里补一对即可；缺字只会少一种写法，不会误命中。
      */
-    private const val TRADITIONAL = "亞倫傑兒凱嗶奧寶彈愛憲樂歐溫漢潔烏爾獵異範納絲羅茲蓋蘭蘿號諾謎謝貝賢賴載達風駛騰魯鴉鷹麥"
-    private const val SIMPLIFIED = "亚伦杰儿凯哔奥宝弹爱宪乐欧温汉洁乌尔猎异范纳丝罗兹盖兰萝号诺谜谢贝贤赖载达风驶腾鲁鸦鹰麦"
+    private const val TRADITIONAL = "亞倫傑兒凱嗶奧寶彈愛憲樂歐溫漢潔烏爾獵異範納絲羅茲蓋蘭蘿號諾謎謝貝賢賴載達風駛騰魯鴉鷹麥電"
+    private const val SIMPLIFIED = "亚伦杰儿凯哔奥宝弹爱宪乐欧温汉洁乌尔猎异范纳丝罗兹盖兰萝号诺谜谢贝贤赖载达风驶腾鲁鸦鹰麦电"
 
     private val TRAD_TO_SIMP: Map<Char, Char> = TRADITIONAL.zip(SIMPLIFIED).toMap()
 
@@ -60,7 +60,7 @@ object BrawlerSearch {
      *
      * 中文输入法下直接写即可，不需要引号、逗号；行首 `#` 是注释。
      * 行首的名字必须与 `brawlers.json` 的 `names.zhCN` 完全一致，写错只会静默失效。
-     * 只写了名字、没跟别名的行会被忽略，所以下面这份 108 行清单可以直接当模板用——
+     * 只写了名字、没跟别名的行会被忽略，所以下面这份 109 行清单可以直接当模板用——
      * 在名字后面补别名即可，不用管顺序，也不用管哪一行还没填。
      *
      * 现在每个英雄都带一条无声调全拼（`雪莉 xueli`）和一条首字母缩写（`雪莉 xueli xl`）。
@@ -179,6 +179,7 @@ object BrawlerSearch {
         温蒂 wendi wd
         科斯莫 kesimo ksm
         文斯 wensi ws
+        雷电蛙 leidianwa ldw
     """.trimIndent()
 
     /** 官方简体名（已归一化）→ 别名列表。只有写了别名的行才会进来。 */
@@ -207,13 +208,32 @@ object BrawlerSearch {
      * [brawler] 为空（配置缺该 id）时不命中。
      */
     fun matches(brawler: Brawler?, rawQuery: String): Boolean =
-        matches(brawler, rawQuery, ALIASES)
+        matches(brawler, rawQuery, customAliases = emptyList())
+
+    /**
+     * 同上，但额外匹配用户在「自定义别名」里给该英雄加的别名。
+     *
+     * [customAliases] 只传**这一个英雄**的别名列表（调用方按英雄 ID 从
+     * `CustomAliasRepository` 的快照里取），不在这里做全表遍历。
+     */
+    fun matches(
+        brawler: Brawler?,
+        rawQuery: String,
+        customAliases: Collection<String>,
+    ): Boolean = matchesInternal(brawler, rawQuery, ALIASES, customAliases)
 
     /** [matches] 的测试入口：允许传入自定义俗称表，验证「官方简体名 → 别名」这条链路。 */
     internal fun matches(
         brawler: Brawler?,
         rawQuery: String,
         aliases: Map<String, List<String>>,
+    ): Boolean = matchesInternal(brawler, rawQuery, aliases, emptyList())
+
+    private fun matchesInternal(
+        brawler: Brawler?,
+        rawQuery: String,
+        aliases: Map<String, List<String>>,
+        customAliases: Collection<String>,
     ): Boolean {
         val query = normalize(rawQuery)
         if (query.isEmpty()) return true
@@ -223,7 +243,8 @@ object BrawlerSearch {
             hit(brawler.names.en, query) ||
             hit(brawler.names.zhCN, query) ||
             hit(brawler.names.zhTW, query) ||
-            aliases[normalize(brawler.names.zhCN)].orEmpty().any { hit(it, query) }
+            aliases[normalize(brawler.names.zhCN)].orEmpty().any { hit(it, query) } ||
+            customAliases.any { hit(it, query) }
     }
 
     private fun hit(haystack: String, normalizedQuery: String): Boolean =

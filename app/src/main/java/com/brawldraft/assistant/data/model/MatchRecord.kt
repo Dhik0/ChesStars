@@ -6,7 +6,7 @@ import com.brawldraft.assistant.R
 /**
  * 一局对局的胜负状态。
  */
-enum class MatchResult(@StringRes val labelRes: Int) {
+enum class MatchResult(@param:StringRes val labelRes: Int) {
     Pending(R.string.history_result_pending),
     Win(R.string.history_result_win),
     Loss(R.string.history_result_loss),

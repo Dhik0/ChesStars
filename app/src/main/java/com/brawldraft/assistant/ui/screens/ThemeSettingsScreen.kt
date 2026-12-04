@@ -11,6 +11,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -52,6 +54,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -111,7 +114,7 @@ fun ThemeSettingsScreen(
     val isDark = themeMode.resolveIsDark(isSystemInDarkTheme())
     val segmentedMode = if (themeMode == ThemeMode.PureBlack) ThemeMode.Dark else themeMode
     val context = LocalContext.current
-    var confirmDeleteWallpaper by remember { mutableStateOf(false) }
+    var confirmDeleteWallpaper by rememberSaveable { mutableStateOf(false) }
     val wallpaperPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
     ) { uri ->
@@ -123,6 +126,17 @@ fun ThemeSettingsScreen(
         onBack = onBack,
         modifier = modifier,
     ) {
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+            // 这一页不是分栏，只是正文最大宽度：可用宽度超过 640dp 才封顶，
+            // 与设备方向无关。小窗再窄也保持满宽，不靠 orientation 猜。
+            val wide = maxWidth >= 640.dp
+            Column(
+                modifier = if (wide) {
+                    Modifier.widthIn(max = 640.dp)
+                } else {
+                    Modifier.fillMaxWidth()
+                },
+            ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -181,7 +195,6 @@ fun ThemeSettingsScreen(
                         ) {
                             PaletteRing(
                                 palette = palette,
-                                style = paletteStyle,
                                 spec = colorSpec,
                                 isDark = isDark,
                             )
@@ -297,6 +310,8 @@ fun ThemeSettingsScreen(
                 )
             }
         }
+            }
+        }
     }
 
     if (confirmDeleteWallpaper) {
@@ -402,8 +417,8 @@ private fun MiniPreviewCard(modifier: Modifier = Modifier) {
 }
 
 /**
- * 56.dp 圆角方形色卡底板。选中态的外圈描边与勾选徽章取当前生效主题色，
- * 选中项在底板下方显示英文名，便于辨认收藏色卡。
+ * 56.dp 圆角方形色卡底板。底板底色由色卡自己绘制，选中态的外圈描边与右下角
+ * 勾选徽章取当前生效主题色，选中项在底板下方显示英文名，便于辨认收藏色卡。
  */
 @Composable
 private fun PaletteSwatch(
@@ -438,26 +453,28 @@ private fun PaletteSwatch(
             modifier = Modifier
                 .size(56.dp)
                 .clip(shape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .border(width = if (selected) 2.dp else 1.dp, color = outline, shape = shape)
                 .then(clickModifier),
             contentAlignment = Alignment.Center,
         ) {
-            Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                content()
-            }
+            content()
             if (selected) {
                 Box(
                     modifier = Modifier
-                        .size(20.dp)
+                        .align(Alignment.BottomEnd)
+                        .padding(4.dp)
+                        .size(16.dp)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary),
+                        .background(MaterialTheme.colorScheme.primary)
+                        .border(1.5.dp, MaterialTheme.colorScheme.surface, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
-                        modifier = Modifier.size(14.dp),
+                        modifier = Modifier.size(11.dp),
                     )
                 }
             }
@@ -503,16 +520,19 @@ private fun WallpaperPickerMark() {
 }
 
 /**
- * 三色拼接环：用 MaterialKolor 按当前风格 / 色彩标准为该色卡生成配色，
- * 取 primary / secondary / tertiary 组成环，中心挖空露出当前界面底色。
+ * 色卡外观：底色取该色卡自己的 `primaryContainer`，中心一枚 `primary → tertiary`
+ * 的渐变圆点，比原来的三色环更容易分辨色相。
+ *
+ * 风格只取色卡自带的 [ThemePalette.preferredStyle]，不读全局「色彩风格」，
+ * 因此任意一张色卡的选中都不会让其他色卡变色。
  */
 @Composable
 private fun PaletteRing(
     palette: ThemePalette,
-    style: PaletteStyle,
     spec: ColorSpec.SpecVersion,
     isDark: Boolean,
 ) {
+    val style = palette.preferredStyle ?: PaletteStyle.TonalSpot
     val scheme = remember(palette, style, spec, isDark) {
         dynamicColorScheme(
             seedColor = Color(palette.seedColor),
@@ -526,29 +546,20 @@ private fun PaletteRing(
 
     Box(
         modifier = Modifier
-            .size(42.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            .fillMaxSize()
+            .background(scheme.primaryContainer),
         contentAlignment = Alignment.Center,
     ) {
         Box(
             modifier = Modifier
-                .size(34.dp)
+                .size(24.dp)
                 .clip(CircleShape)
                 .background(
-                    Brush.sweepGradient(
-                        listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.primary),
+                    Brush.linearGradient(
+                        listOf(scheme.primary, scheme.tertiary),
                     ),
                 ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            )
-        }
+        )
     }
 }
 

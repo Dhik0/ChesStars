@@ -5,6 +5,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,21 +15,30 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SportsKabaddi
@@ -40,8 +51,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +74,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.brawldraft.assistant.BuildConfig
 import com.brawldraft.assistant.R
 import com.brawldraft.assistant.data.engine.ActiveKind
 import com.brawldraft.assistant.data.engine.ActiveSlot
@@ -74,6 +88,7 @@ import com.brawldraft.assistant.data.engine.DraftState
 import com.brawldraft.assistant.data.engine.MetaIndex
 import com.brawldraft.assistant.data.engine.SlotPickNumbers
 import com.brawldraft.assistant.data.engine.TEAM_SLOTS
+import com.brawldraft.assistant.data.engine.TOP_PICK_COUNT
 import com.brawldraft.assistant.data.engine.banCount
 import com.brawldraft.assistant.data.engine.bannedIds
 import com.brawldraft.assistant.data.engine.buildBrawlerPool
@@ -84,9 +99,11 @@ import com.brawldraft.assistant.data.model.DraftGrade
 import com.brawldraft.assistant.data.model.GradeTier
 import com.brawldraft.assistant.data.model.MatchRecord
 import com.brawldraft.assistant.ui.currentLanguageTag
+import com.brawldraft.assistant.ui.debug.WindowDiagnosticsOverlay
 import com.brawldraft.assistant.ui.image.MapThumb
 import com.brawldraft.assistant.ui.image.ModeIcon
 import com.brawldraft.assistant.ui.localizedTierLabel
+import com.brawldraft.assistant.ui.orientation.FullscreenLandscapeController
 import com.brawldraft.assistant.ui.screens.draft.BanCell
 import com.brawldraft.assistant.ui.screens.draft.BrawlerTile
 import com.brawldraft.assistant.ui.screens.draft.BreakdownSheet
@@ -111,6 +128,9 @@ private const val OPERATING_BAR_RESIZE_MS = 220
 private val BAN_CELL_GAP = 4.dp
 private val BAN_GROUP_GAP = 8.dp
 
+/** 横屏左栏的槽位行高：固定 40dp，不参与等分，配合左栏整体滚动。 */
+private val LANDSCAPE_SLOT_HEIGHT = 40.dp
+
 /**
  * BP 选人界面。
  *
@@ -129,13 +149,19 @@ fun DraftScreen(
     index: MetaIndex,
     session: DraftSession,
     settings: AppSettings,
+    fullscreenLandscape: FullscreenLandscapeController,
+    /** 根布局实测的窗口横竖判定；横屏双栏 / 竖屏单栏只由它决定。 */
+    isLandscapeWindow: Boolean,
     records: List<MatchRecord>,
+    customAliases: Map<Int, List<String>>,
     dataDate: String?,
     onBack: () -> Unit,
     onOpenMapPicker: () -> Unit,
     onPlayReviewSfx: (GradeTier) -> Unit,
     onSaveMatch: (MatchRecord) -> Unit,
     onShowMessage: (String) -> Unit,
+    diagnosticsVisible: Boolean,
+    onDismissDiagnostics: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val languageTag = currentLanguageTag(settings.language)
@@ -151,6 +177,9 @@ fun DraftScreen(
 
     var recordedSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var saveSheetOpen by rememberSaveable { mutableStateOf(false) }
+
+    // rememberLazyListState 内部走 rememberSaveable：旋转后英雄池滚动位置不丢。
+    val poolListState = rememberLazyListState()
 
     /** 暂存成功的提示语：走应用级 Snackbar，不额外占一块常驻区域。 */
     val stagedHint = stringResource(R.string.draft_stage_saved)
@@ -173,15 +202,45 @@ fun DraftScreen(
         }
     }
 
-    val filtered = remember(orderedCandidates, classFilter, query, index) {
+    /**
+     * 个人屏蔽名单：只影响己方选人阶段的顶部推荐栏，全英雄池照常完整。
+     *
+     * 纯展示层过滤——算分、Ban 顺位、已存战绩都不经过这里；集合为空时
+     * 推荐区就是原来的 `pool.top`，行为与未引入该功能时完全一致。
+     */
+    val blockedIds = settings.blockedBrawlerIds
+
+    val filtered = remember(orderedCandidates, classFilter, query, index, customAliases) {
         orderedCandidates.filter { candidate ->
             val brawler = index.brawlerById[candidate.id]
             val matchesClass = classFilter == null || brawler?.brawlerClass == classFilter
-            matchesClass && BrawlerSearch.matches(brawler, query)
+            matchesClass &&
+                BrawlerSearch.matches(brawler, query, customAliases[candidate.id].orEmpty())
         }
     }
 
     val pool = remember(filtered) { buildBrawlerPool(filtered) }
+
+    /**
+     * 己方选人阶段：只有这一阶段的推荐栏会过滤个人屏蔽。
+     *
+     * 沿用旧版语义——屏蔽是个人口味，不能让人因此漏掉高威胁 Ban 位，
+     * 也不能让敌方选人 / 手动录入时点不到英雄，所以 Ban 推荐与全英雄池都不受影响。
+     */
+    val allyPickPhase = state.active.kind == ActiveKind.ALLY
+
+    /**
+     * 顶部推荐区：己方选人阶段剔除个人屏蔽，并从后面的高分英雄**顺位补齐**
+     * 原定数量（`filtered` 已按推荐分降序，直接截断即可）。
+     * 纯展示层过滤，算分引擎与排序一行未改；集合为空时就是 `pool.top` 本身。
+     */
+    val topPicks = remember(pool, filtered, blockedIds, allyPickPhase) {
+        if (!allyPickPhase || blockedIds.isEmpty()) {
+            pool.top
+        } else {
+            filtered.filterNot { it.id in blockedIds }.take(TOP_PICK_COUNT)
+        }
+    }
     val ranks = remember(orderedCandidates) { rankMap(orderedCandidates) }
 
     val complete = session.isComplete()
@@ -203,179 +262,188 @@ fun DraftScreen(
     val mapLabel = index.mapNames(state.mapName)?.forLanguageTag(languageTag) ?: state.mapName
     val mapGames = index.mapConfigs.firstOrNull { it.name == state.mapName }?.totalGames ?: 0L
 
-    PageSurface(modifier = modifier, elevated = true) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            BoxWithConstraints(modifier = Modifier.weight(1f)) {
-                // 5 列网格：扣掉稀有度卡片左右外距 24dp、卡片内距 20dp 与 4 道 6dp 间隙
-                val tileWidth: Dp = (maxWidth - 24.dp - 20.dp - 24.dp) / 5
-                // 顶部推荐卡仍是 4 列，且多一层 8dp 内距，格子要再窄一点，否则最后一张会被卡片圆角裁掉
-                val topTileWidth: Dp = (maxWidth - 24.dp - 16.dp - 12.dp) / 4
-                // 稀有度色是「按深底挑的高饱和色」，浅色主题要先压深再用（见 SemanticColors.forSurface）
-                val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
-                // 顶部没有 TopAppBar 了，状态栏高度改由列表首项的内距让出来；
-                // 放在 contentPadding 里意味着往下滑时地图卡会滚到状态栏下方，不额外占高度。
-                val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    /** 英雄池：竖屏固定 5 列，横屏按右栏宽度自适应 4~6 列。 */
+    @Composable
+    fun PoolList(poolWidth: Dp, landscape: Boolean) {
+        val columns = if (landscape) {
+            ((poolWidth - 44.dp) / 72.dp).toInt().coerceIn(3, 6)
+        } else {
+            5
+        }
+        // 卡片左右外距 24dp、卡片内距 20dp、列间隙 6dp
+        val tileWidth = (poolWidth - 44.dp - 6.dp * (columns - 1)) / columns
+        val topColumns = if (landscape) {
+            ((poolWidth - 64.dp) / 72.dp).toInt().coerceIn(2, 6)
+        } else {
+            4
+        }
+        // 横屏推荐区额外扣掉列表 24dp + 卡片 24dp + 内距 16dp；竖屏沿用原尺寸
+        val topTileWidth = if (landscape) {
+            (poolWidth - 64.dp - 4.dp * (topColumns - 1)) / topColumns
+        } else {
+            (poolWidth - 24.dp - 16.dp - 12.dp) / 4
+        }
+        val isDark = MaterialTheme.colorScheme.surface.luminanceIsDark()
 
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(top = statusBarTop, bottom = 16.dp),
-                ) {
-                    item(key = "map", contentType = "map") {
-                        MapHeaderCard(
-                            mapName = state.mapName,
-                            mode = state.mode,
-                            label = mapLabel,
-                            modeLabel = index.modeConfig(state.mode)?.names?.forLanguageTag(languageTag)
-                                ?: state.mode,
-                            tierLabel = index.meta.minTierLabel,
-                            games = mapGames,
-                            dataDate = dataDate,
-                            onOpenMap = onOpenMapPicker,
-                            onBack = onBack,
+        LazyColumn(
+            state = poolListState,
+            modifier = Modifier.fillMaxSize(),
+            // 状态栏避让已由页面根部的 safeDrawing 统一处理，这里不再重复加内距
+            contentPadding = PaddingValues(bottom = 16.dp),
+        ) {
+            // 横屏地图信息只在左栏顶部出现一次，右栏不再重复地图卡与返回按钮
+            if (!landscape) {
+                item(key = "map", contentType = "map") {
+                    MapHeaderCard(
+                        mapName = state.mapName,
+                        mode = state.mode,
+                        label = mapLabel,
+                        modeLabel = index.modeConfig(state.mode)?.names?.forLanguageTag(languageTag)
+                            ?: state.mode,
+                        tierLabel = index.meta.minTierLabel,
+                        games = mapGames,
+                        dataDate = dataDate,
+                        fullscreenLandscape = fullscreenLandscape,
+                        onOpenMap = onOpenMapPicker,
+                        onBack = onBack,
+                    )
+                }
+            }
+
+            if (complete) {
+                item(key = "complete", contentType = "complete") {
+                    Box(
+                        modifier = Modifier
+                            .fillParentMaxHeight()
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DraftCompleteBlock(
+                            recorded = savedRecord != null,
+                            onStage = {
+                                onSaveMatch(session.toMatchRecord(existing = savedRecord))
+                                onShowMessage(stagedHint)
+                            },
+                            onRecord = { saveSheetOpen = true },
                         )
                     }
+                }
+            } else {
+                if (state.active.kind == ActiveKind.BAN) {
+                    item(key = "emptyBan", contentType = "emptyBan") {
+                        EmptyBanEntry(
+                            enabled = state.firstPick != null,
+                            onClick = { session.placeEmptyBan() },
+                        )
+                    }
+                }
 
-                    if (complete) {
-                        // 六手选完：只留一块轻量收尾，垂直居中放在英雄池原来的位置，
-                        // 顶部不再插入整局复盘大卡（那要等赛后数据录完才有意义）。
-                        item(key = "complete", contentType = "complete") {
-                            Box(
-                                modifier = Modifier
-                                    .fillParentMaxHeight()
-                                    .fillMaxWidth(),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                DraftCompleteBlock(
-                                    recorded = savedRecord != null,
-                                    onStage = {
-                                        // 一键暂存：只落阵容，比分与战绩留空 → 战绩页显示「待补录」。
-                                        // 同 id 重发只更新阵容，仓库层不会抹掉已补录的数据。
-                                        onSaveMatch(session.toMatchRecord(existing = savedRecord))
-                                        onShowMessage(stagedHint)
-                                    },
-                                    onRecord = { saveSheetOpen = true },
-                                )
-                            }
-                        }
-                    } else {
-                        // 未选先手方时同样走这一整段：推荐区、筛选、搜索、稀有度池全部照常，
-                        // 只是「空 Ban」条切成禁用态、点英雄格子不落子（落子由 placeCandidate 拦截）。
-                        if (state.active.kind == ActiveKind.BAN) {
-                            item(key = "emptyBan", contentType = "emptyBan") {
-                                EmptyBanEntry(
-                                    enabled = state.firstPick != null,
-                                    onClick = { session.placeEmptyBan() },
-                                )
-                            }
-                        }
+                if (topPicks.isNotEmpty()) {
+                    item(key = "top", contentType = "top") {
+                        TopPickSection(
+                            title = stringResource(
+                                if (state.active.kind == ActiveKind.ENEMY) {
+                                    R.string.pool_head_enemy
+                                } else {
+                                    R.string.pool_head_ally
+                                },
+                            ),
+                            enemy = state.active.kind == ActiveKind.ENEMY,
+                            count = topPicks.size,
+                            items = topPicks,
+                            index = index,
+                            session = session,
+                            ranks = ranks,
+                            tileWidth = topTileWidth,
+                            columns = topColumns,
+                            useDynamicScore = hasPicks,
+                            languageTag = languageTag,
+                            bannedElsewhere = if (state.active.kind == ActiveKind.BAN) {
+                                bannedIds(state).toSet()
+                            } else {
+                                emptySet()
+                            },
+                            blockedIds = blockedIds,
+                            onPick = { candidate -> placeCandidate(session, candidate) },
+                            onLongPress = { candidate -> matchupId = candidate.id },
+                        )
+                    }
+                }
 
-                        if (pool.top.isNotEmpty()) {
-                            item(key = "top", contentType = "top") {
-                                TopPickSection(
-                                    title = stringResource(
-                                        if (state.active.kind == ActiveKind.ENEMY) {
-                                            R.string.pool_head_enemy
-                                        } else {
-                                            R.string.pool_head_ally
-                                        },
-                                    ),
-                                    enemy = state.active.kind == ActiveKind.ENEMY,
-                                    count = pool.top.size,
-                                    items = pool.top,
-                                    index = index,
-                                    session = session,
-                                    ranks = ranks,
-                                    tileWidth = topTileWidth,
-                                    useDynamicScore = hasPicks,
-                                    languageTag = languageTag,
-                                    bannedElsewhere = if (state.active.kind == ActiveKind.BAN) {
-                                        bannedIds(state).toSet()
-                                    } else {
-                                        emptySet()
-                                    },
-                                    onPick = { candidate -> placeCandidate(session, candidate) },
-                                    onLongPress = { candidate -> matchupId = candidate.id },
-                                )
-                            }
-                        }
+                item(key = "filter", contentType = "filter") {
+                    DraftFilterSection(
+                        selectedClass = classFilter,
+                        onSelectClass = { classFilter = it },
+                        query = query,
+                        onQueryChange = { query = it },
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
 
-                        item(key = "filter", contentType = "filter") {
-                            DraftFilterSection(
-                                selectedClass = classFilter,
-                                onSelectClass = { classFilter = it },
-                                query = query,
-                                onQueryChange = { query = it },
-                                modifier = Modifier.padding(top = 4.dp),
+                if (filtered.isEmpty()) {
+                    item(key = "empty", contentType = "empty") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(32.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.pool_no_candidates),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                    }
+                }
 
-                        if (filtered.isEmpty()) {
-                            item(key = "empty", contentType = "empty") {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(32.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.pool_no_candidates),
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                        }
-
-                        pool.sections.forEach { section ->
-                            // 一个稀有度 = 一个圆角卡片：标题行与 4 列网格同处一块底色，
-                            // 对齐网页版「按稀有度分组」的视觉层次。
-                            val rarityColor = SemanticColors.forSurface(
-                                color = SemanticColors.rarity(section.rarity),
-                                isDark = isDark,
-                            )
-                            item(
-                                key = "sec-${section.rarity.name}",
-                                contentType = "raritySection",
-                            ) {
-                                Card(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                                    shape = RoundedCornerShape(14.dp),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = rarityColor.copy(alpha = 0.08f),
-                                    ),
-                                    border = BorderStroke(1.dp, rarityColor.copy(alpha = 0.24f)),
-                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                                ) {
-                                    Column(modifier = Modifier.padding(10.dp)) {
-                                        PoolSectionHeader(
-                                            title = stringResource(section.rarity.labelRes),
-                                            color = rarityColor,
-                                            count = section.items.size,
-                                        )
-                                        // 卡片内部用常规 Column + Row 铺 5 列，不嵌套 LazyVerticalGrid
-                                        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            section.items.chunked(5).forEach { row ->
-                                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                    row.forEach { candidate ->
-                                                        BrawlerTile(
-                                                            candidate = candidate,
-                                                            rank = ranks[candidate.id] ?: 0,
-                                                            brawler = index.brawlerById[candidate.id],
-                                                            lights = counterLights(index, state.mapName, state.mode, candidate.id, opponentsOf(state, state.active.kind)),
-                                                            languageTag = languageTag,
-                                                            bannedElsewhere = false,
-                                                            blocked = false,
-                                                            width = tileWidth,
-                                                            useDynamicScore = hasPicks,
-                                                            dense = true,
-                                                            onPick = { placeCandidate(session, candidate) },
-                                                            onLongPress = { matchupId = candidate.id },
-                                                        )
-                                                    }
-                                                    repeat(5 - row.size) { Spacer(Modifier.width(tileWidth)) }
-                                                }
+                pool.sections.forEach { section ->
+                    val rarityColor = SemanticColors.forSurface(
+                        color = SemanticColors.rarity(section.rarity),
+                        isDark = isDark,
+                    )
+                    item(
+                        key = "sec-${section.rarity.name}",
+                        contentType = "raritySection",
+                    ) {
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = rarityColor.copy(alpha = 0.08f),
+                            ),
+                            border = BorderStroke(1.dp, rarityColor.copy(alpha = 0.24f)),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                        ) {
+                            Column(modifier = Modifier.padding(10.dp)) {
+                                PoolSectionHeader(
+                                    title = stringResource(section.rarity.labelRes),
+                                    color = rarityColor,
+                                    count = section.items.size,
+                                )
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    section.items.chunked(columns).forEach { row ->
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            row.forEach { candidate ->
+                                                BrawlerTile(
+                                                    candidate = candidate,
+                                                    rank = ranks[candidate.id] ?: 0,
+                                                    brawler = index.brawlerById[candidate.id],
+                                                    lights = counterLights(index, state.mapName, state.mode, candidate.id, opponentsOf(state, state.active.kind)),
+                                                    languageTag = languageTag,
+                                                    bannedElsewhere = false,
+                                                    blocked = candidate.id in blockedIds,
+                                                    width = tileWidth,
+                                                    useDynamicScore = hasPicks,
+                                                    dense = true,
+                                                    onPick = { placeCandidate(session, candidate) },
+                                                    onLongPress = { matchupId = candidate.id },
+                                                )
+                                            }
+                                            repeat(columns - row.size) {
+                                                Spacer(Modifier.width(tileWidth))
                                             }
                                         }
                                     }
@@ -385,13 +453,111 @@ fun DraftScreen(
                     }
                 }
             }
+        }
+    }
 
-            DraftBoardBar(
-                session = session,
-                index = index,
-                languageTag = languageTag,
-                onOpenMatchup = { brawlerId -> matchupId = brawlerId },
-            )
+    PageSurface(modifier = modifier, elevated = true) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                // 系统栏与刘海先让开再测量：下面所有断点都用**可用**尺寸。
+                // 否则 380dp 高的小窗会把 48dp 系统栏也算进去，误判成放得下双栏。
+                .windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                )
+                .windowInsetsPadding(
+                    WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
+                ),
+        ) {
+            // 布局只由窗口的实际宽高比决定：宽 > 高（带容差）就是横屏，双栏。
+            // 不看绝对宽度——小窗横屏同样要进横屏版面；也不看高度——矮窗口交给
+            // 左栏滚动消化，不靠换布局来救。
+            val landscape = isLandscapeWindow
+            if (landscape) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // 键盘弹出时整列一起收缩：只压英雄池会留下一块和键盘等高的空白，
+                        // 而且操作台会被顶到键盘后面
+                        .imePadding(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(0.4f)
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+                    ) {
+                        MapHeaderStrip(
+                            mapName = state.mapName,
+                            mode = state.mode,
+                            label = mapLabel,
+                            modeLabel = index.modeConfig(state.mode)?.names?.forLanguageTag(languageTag)
+                                ?: state.mode,
+                            fullscreenLandscape = fullscreenLandscape,
+                            onOpenMap = onOpenMapPicker,
+                            onBack = onBack,
+                        )
+                        if (state.firstPick == null) {
+                            LandscapeFirstPickPanel(
+                                mapName = state.mapName,
+                                mode = state.mode,
+                                label = mapLabel,
+                                modeLabel = index.modeConfig(state.mode)?.names?.forLanguageTag(languageTag)
+                                    ?: state.mode,
+                                games = mapGames,
+                                tierLabel = localizedTierLabel(index.meta.minTierLabel),
+                                dataDate = dataDate,
+                                onChoose = { side -> session.setFirstPick(side) },
+                                modifier = Modifier.weight(1f),
+                            )
+                        } else {
+                            DraftBoardBarLandscape(
+                                session = session,
+                                index = index,
+                                languageTag = languageTag,
+                                onOpenMatchup = { brawlerId -> matchupId = brawlerId },
+                            )
+                        }
+                    }
+                    Box(modifier = Modifier.weight(0.6f).fillMaxHeight()) {
+                        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                            PoolList(poolWidth = maxWidth, landscape = true)
+                        }
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // 同横屏：键盘让整列收缩，搜索框不被盖住，操作台也留在键盘之上
+                        .imePadding(),
+                ) {
+                    BoxWithConstraints(modifier = Modifier.weight(1f)) {
+                        PoolList(poolWidth = maxWidth, landscape = false)
+                    }
+                    DraftBoardBar(
+                        session = session,
+                        index = index,
+                        languageTag = languageTag,
+                        onOpenMatchup = { brawlerId -> matchupId = brawlerId },
+                    )
+                }
+            }
+
+            // 仅 Debug：把窗口实际可用尺寸与据此选中的布局分支摊在屏幕上。
+            // Release 下 BuildConfig.DEBUG 恒为 false，这整块连同浮层实现会被 R8 裁掉。
+            if (BuildConfig.DEBUG && diagnosticsVisible) {
+                WindowDiagnosticsOverlay(
+                    maxWidth = maxWidth,
+                    maxHeight = maxHeight,
+                    layoutBranch = if (landscape) "twoPane" else "singleColumn",
+                    onDismiss = onDismissDiagnostics,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp),
+                )
+            }
         }
     }
 
@@ -499,6 +665,7 @@ private fun MapHeaderCard(
     tierLabel: String,
     games: Long,
     dataDate: String?,
+    fullscreenLandscape: FullscreenLandscapeController,
     onOpenMap: () -> Unit,
     onBack: () -> Unit,
 ) {
@@ -603,7 +770,10 @@ private fun MapHeaderCard(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    FullscreenToggle(fullscreenLandscape)
+                    Spacer(Modifier.width(4.dp))
                     OutlinedButton(
                         onClick = onBack,
                         modifier = Modifier.height(30.dp),
@@ -628,6 +798,244 @@ private fun MapHeaderCard(
     }
 }
 
+/** 旧版顶栏同款全屏横屏开关：进入时锁横屏并隐藏系统栏，退出后恢复系统方向。 */
+@Composable
+private fun FullscreenToggle(controller: FullscreenLandscapeController) {
+    // 小窗 / 分屏里系统不接受固定方向请求，入口直接不出现，避免按了没反应
+    if (!controller.available) return
+    val active = controller.active
+    IconButton(onClick = { controller.toggle() }) {
+        Icon(
+            imageVector = if (active) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
+            contentDescription = stringResource(
+                if (active) R.string.action_exit_fullscreen else R.string.action_fullscreen_landscape,
+            ),
+        )
+    }
+}
+
+/** 横屏左栏顶部的紧凑地图条：缩略图 + 译名 + 模式 + 全屏开关 + 返回。 */
+@Composable
+private fun MapHeaderStrip(
+    mapName: String,
+    mode: String,
+    label: String,
+    modeLabel: String,
+    fullscreenLandscape: FullscreenLandscapeController,
+    onOpenMap: () -> Unit,
+    onBack: () -> Unit,
+) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                )
+            }
+            Surface(
+                onClick = onOpenMap,
+                shape = RoundedCornerShape(6.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                MapThumb(
+                    mapName = mapName,
+                    mode = mode,
+                    modifier = Modifier.size(36.dp),
+                    contentScale = ContentScale.Fit,
+                    iconSize = 12.dp,
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = modeLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            FullscreenToggle(fullscreenLandscape)
+        }
+    }
+}
+
+/**
+ * 横屏左栏「未选先手」区域：紧凑选择卡 + 地图信息 + 等待空状态。
+ * 竖屏仍走 [FirstPickPrompt]，这里只负责填掉横屏左栏的空白。
+ */
+@Composable
+private fun LandscapeFirstPickPanel(
+    mapName: String,
+    mode: String,
+    label: String,
+    modeLabel: String,
+    games: Long,
+    tierLabel: String,
+    dataDate: String?,
+    onChoose: (DraftSide) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.surface.luminanceIsDark()
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            // 与操作台同一策略：矮窗口靠滚动，不换布局
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainer),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    text = stringResource(R.string.draft_first_pick_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 320.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    DraftSide.entries.forEach { side ->
+                        val accent = sideColor(side)
+                        val container = accent.copy(alpha = if (isDark) 0.22f else 0.12f)
+                        val content = if (isDark) {
+                            lerp(accent, scheme.onSurface, 0.32f)
+                        } else {
+                            accent
+                        }
+                        FilledTonalButton(
+                            onClick = { onChoose(side) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(56.dp),
+                            shape = CircleShape,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = container,
+                                contentColor = content,
+                            ),
+                            border = BorderStroke(1.5.dp, accent),
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (side == DraftSide.ALLY) {
+                                        R.string.draft_first_ally
+                                    } else {
+                                        R.string.draft_first_enemy
+                                    },
+                                ),
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLowest),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                MapThumb(
+                    mapName = mapName,
+                    mode = mode,
+                    modifier = Modifier.size(64.dp),
+                    contentScale = ContentScale.Fit,
+                    iconSize = 18.dp,
+                )
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        ModeIcon(mode = mode, size = 14.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = modeLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = SemanticColors.mode(mode),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.common_games, games),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                    Row(modifier = Modifier.padding(top = 4.dp)) {
+                        if (tierLabel.isNotBlank()) {
+                            Text(
+                                text = "$tierLabel+",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                        if (!dataDate.isNullOrBlank()) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = dataDate,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = scheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            Text(
+                text = stringResource(R.string.draft_waiting_first_pick),
+                style = MaterialTheme.typography.bodyMedium,
+                color = scheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
 /** 顶部「高优先推荐 / 敌方可能会选」区块。 */
 @Composable
 private fun TopPickSection(
@@ -639,9 +1047,11 @@ private fun TopPickSection(
     session: DraftSession,
     ranks: Map<Int, Int>,
     tileWidth: Dp,
+    columns: Int = 4,
     useDynamicScore: Boolean,
     languageTag: String,
     bannedElsewhere: Set<Int>,
+    blockedIds: Set<Int>,
     onPick: (Candidate) -> Unit,
     onLongPress: (Candidate) -> Unit,
 ) {
@@ -690,7 +1100,7 @@ private fun TopPickSection(
             }
             Spacer(Modifier.height(6.dp))
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                items.chunked(4).forEach { row ->
+                items.chunked(columns).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         row.forEach { candidate ->
                             BrawlerTile(
@@ -706,14 +1116,14 @@ private fun TopPickSection(
                                 ),
                                 languageTag = languageTag,
                                 bannedElsewhere = candidate.id in bannedElsewhere,
-                                blocked = false,
+                                blocked = candidate.id in blockedIds,
                                 width = tileWidth,
                                 useDynamicScore = useDynamicScore,
                                 onPick = { onPick(candidate) },
                                 onLongPress = { onLongPress(candidate) },
                             )
                         }
-                        repeat(4 - row.size) { Spacer(Modifier.width(tileWidth)) }
+                        repeat(columns - row.size) { Spacer(Modifier.width(tileWidth)) }
                     }
                 }
             }
@@ -785,8 +1195,52 @@ private fun EmptyBanEntry(
     }
 }
 
+/** 撤回 / 重置。竖屏 38dp、横屏左栏 32dp，高度由调用方给。 */
+@Composable
+private fun BoardActionRow(
+    session: DraftSession,
+    actionHeight: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val state = session.state
+    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(
+            onClick = { session.undo() },
+            enabled = session.canUndo,
+            modifier = Modifier
+                .weight(1f)
+                .height(actionHeight),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.Undo,
+                contentDescription = null,
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.draft_undo))
+        }
+        OutlinedButton(
+            onClick = { session.reset() },
+            enabled = banCount(state) > 0 || state.ally.isNotEmpty() || state.enemy.isNotEmpty(),
+            modifier = Modifier
+                .weight(1f)
+                .height(actionHeight),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.RestartAlt,
+                contentDescription = null,
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.action_reset))
+        }
+    }
+}
+
 /**
- * 底部操作台：Ban 行 + 双方各 3 个槽位 + 撤回 / 重置。
+ * 竖屏底部操作台：Ban 行 + 双方各 3 个槽位 + 撤回 / 重置。
  *
  * 未选先手方时整体换成「蓝先 / 红先」两个大按钮——那时任何录入都没有意义。
  */
@@ -843,36 +1297,107 @@ private fun DraftBoardBar(
 
             Spacer(Modifier.height(6.dp))
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
-                    onClick = { session.undo() },
-                    enabled = session.canUndo,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(38.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.Undo,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp),
+            BoardActionRow(session = session, actionHeight = 38.dp)
+        }
+    }
+}
+
+/**
+ * 横屏左栏 BP 台。
+ *
+ * 固定紧凑尺寸：Ban 28dp、槽位行 40dp、按钮 32dp。整块可滚动——
+ * 矮窗口（小窗横屏、分屏下半屏）靠滚动看全，而不是换成单栏。
+ */
+@Composable
+private fun DraftBoardBarLandscape(
+    session: DraftSession,
+    index: MetaIndex,
+    languageTag: String,
+    onOpenMatchup: (Int) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+    ) {
+        BanRowLandscape(
+            session = session,
+            index = index,
+            onOpenMatchup = onOpenMatchup,
+        )
+        Spacer(Modifier.height(8.dp))
+        SlotColumns(
+            session = session,
+            index = index,
+            languageTag = languageTag,
+            pickNumbers = session.pickNumbers(),
+            onOpenMatchup = onOpenMatchup,
+            landscape = true,
+        )
+        Spacer(Modifier.height(8.dp))
+        BoardActionRow(session = session, actionHeight = 32.dp)
+    }
+}
+
+/** 横屏窄左栏里的 Ban 位：3+3 两行，先手切换放在第一行右侧。 */
+@Composable
+private fun BanRowLandscape(
+    session: DraftSession,
+    index: MetaIndex,
+    onOpenMatchup: (Int) -> Unit,
+) {
+    val state = session.state
+    Column(modifier = Modifier.fillMaxWidth()) {
+        for (group in 0 until 2) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(BAN_CELL_GAP),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (k in 0 until 3) {
+                    val slotIndex = group * 3 + k
+                    val value = session.bannedAt(slotIndex)
+                    val brawler = value?.takeIf { it > 0 }?.let { index.brawlerById[it] }
+                    BanCell(
+                        index = slotIndex,
+                        value = value,
+                        brawler = brawler,
+                        active = state.active.kind == ActiveKind.BAN && state.active.index == slotIndex,
+                        onClick = {
+                            if (value == null) {
+                                session.activate(ActiveSlot(ActiveKind.BAN, slotIndex))
+                            } else {
+                                session.clear(ActiveSlot(ActiveKind.BAN, slotIndex))
+                            }
+                        },
+                        onLongClick = { brawler?.let { onOpenMatchup(it.id) } },
+                        compact = true,
                     )
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.draft_undo))
                 }
-                OutlinedButton(
-                    onClick = { session.reset() },
-                    enabled = banCount(state) > 0 || state.ally.isNotEmpty() || state.enemy.isNotEmpty(),
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(38.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.RestartAlt,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp),
+                Spacer(Modifier.weight(1f))
+                if (group == 0) {
+                    AssistChip(
+                        onClick = {
+                            session.setFirstPick(state.firstPick?.opponent ?: DraftSide.ALLY)
+                        },
+                        label = {
+                            Text(
+                                text = stringResource(
+                                    if (state.firstPick == DraftSide.ENEMY) {
+                                        R.string.draft_first_enemy_chip
+                                    } else {
+                                        R.string.draft_first_ally_chip
+                                    },
+                                ),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
+                        },
+                        colors = AssistChipDefaults.assistChipColors(
+                            labelColor = sideColor(state.firstPick ?: DraftSide.ALLY),
+                        ),
                     )
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.action_reset))
                 }
             }
         }
@@ -995,7 +1520,7 @@ private fun BanRow(
     }
 }
 
-/** 双方各 3 个槽位，左右两列；色条贴在内侧，读一行就能横向对比。 */
+/** 双方各 3 个槽位：竖屏左右两列（52dp 行高），横屏三行固定 40dp 行高。 */
 @Composable
 private fun SlotColumns(
     session: DraftSession,
@@ -1003,76 +1528,92 @@ private fun SlotColumns(
     languageTag: String,
     pickNumbers: SlotPickNumbers,
     onOpenMatchup: (Int) -> Unit,
+    landscape: Boolean = false,
+    modifier: Modifier = Modifier,
 ) {
     val state = session.state
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
+
+    @Composable
+    fun OneSlot(
+        side: DraftSide,
+        position: Int,
+        slotModifier: Modifier,
+        fillHeight: Boolean = false,
+    ) {
+        val brawlerId = session.pickAt(DraftSlot(side, position))
+        val base = brawlerId?.let { DraftScoring.slotBase(index, state.mapName, it) }
+        val kind = if (side == DraftSide.ALLY) ActiveKind.ALLY else ActiveKind.ENEMY
+        val numbers = if (side == DraftSide.ALLY) pickNumbers.ally else pickNumbers.enemy
+        SlotCell(
+            side = side,
+            index = position,
+            pickNo = numbers.getOrNull(position) ?: position + 1,
+            brawler = brawlerId?.let { index.brawlerById[it] },
+            base = base,
+            lights = counterLights(
+                index = index,
+                mapName = state.mapName,
+                mode = state.mode,
+                selfId = brawlerId ?: -1,
+                opponents = if (side == DraftSide.ALLY) state.enemy else state.ally,
+            ),
+            languageTag = languageTag,
+            active = state.active.kind == kind && state.active.index == position,
+            onClick = {
+                if (brawlerId == null) {
+                    session.activate(ActiveSlot(kind, position))
+                } else {
+                    session.clear(ActiveSlot(kind, position))
+                }
+            },
+            onLongClick = { brawlerId?.let(onOpenMatchup) },
+            modifier = slotModifier,
+            fillHeight = fillHeight,
+        )
+    }
+
+    if (landscape) {
+        // 固定 40dp 行高，不做等分：左栏整体可滚动，高度由内容决定而不是由窗口决定
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (position in 0 until TEAM_SLOTS) {
-                val slot = DraftSlot(DraftSide.ALLY, position)
-                val brawlerId = session.pickAt(slot)
-                val base = brawlerId?.let { DraftScoring.slotBase(index, state.mapName, it) }
-                SlotCell(
-                    side = DraftSide.ALLY,
-                    index = position,
-                    pickNo = pickNumbers.ally.getOrNull(position) ?: position + 1,
-                    brawler = brawlerId?.let { index.brawlerById[it] },
-                    base = base,
-                    lights = counterLights(
-                        index = index,
-                        mapName = state.mapName,
-                        mode = state.mode,
-                        selfId = brawlerId ?: -1,
-                        opponents = state.enemy,
-                    ),
-                    languageTag = languageTag,
-                    active = state.active.kind == ActiveKind.ALLY && state.active.index == position,
-                    onClick = {
-                        if (brawlerId == null) {
-                            session.activate(ActiveSlot(ActiveKind.ALLY, position))
-                        } else {
-                            session.clear(ActiveSlot(ActiveKind.ALLY, position))
-                        }
-                    },
-                    onLongClick = { brawlerId?.let(onOpenMatchup) },
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(LANDSCAPE_SLOT_HEIGHT),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    OneSlot(
+                        side = DraftSide.ALLY,
+                        position = position,
+                        slotModifier = Modifier.weight(1f).fillMaxHeight(),
+                        fillHeight = true,
+                    )
+                    OneSlot(
+                        side = DraftSide.ENEMY,
+                        position = position,
+                        slotModifier = Modifier.weight(1f).fillMaxHeight(),
+                        fillHeight = true,
+                    )
+                }
             }
         }
-
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            for (position in 0 until TEAM_SLOTS) {
-                val slot = DraftSlot(DraftSide.ENEMY, position)
-                val brawlerId = session.pickAt(slot)
-                val base = brawlerId?.let { DraftScoring.slotBase(index, state.mapName, it) }
-                SlotCell(
-                    side = DraftSide.ENEMY,
-                    index = position,
-                    pickNo = pickNumbers.enemy.getOrNull(position) ?: position + 1,
-                    brawler = brawlerId?.let { index.brawlerById[it] },
-                    base = base,
-                    lights = counterLights(
-                        index = index,
-                        mapName = state.mapName,
-                        mode = state.mode,
-                        selfId = brawlerId ?: -1,
-                        opponents = state.ally,
-                    ),
-                    languageTag = languageTag,
-                    active = state.active.kind == ActiveKind.ENEMY && state.active.index == position,
-                    onClick = {
-                        if (brawlerId == null) {
-                            session.activate(ActiveSlot(ActiveKind.ENEMY, position))
-                        } else {
-                            session.clear(ActiveSlot(ActiveKind.ENEMY, position))
-                        }
-                    },
-                    onLongClick = { brawlerId?.let(onOpenMatchup) },
-                )
+    } else {
+        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                for (position in 0 until TEAM_SLOTS) {
+                    OneSlot(DraftSide.ALLY, position, Modifier)
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                for (position in 0 until TEAM_SLOTS) {
+                    OneSlot(DraftSide.ENEMY, position, Modifier)
+                }
             }
         }
     }

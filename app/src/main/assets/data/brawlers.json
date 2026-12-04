@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "count": 108,
+  "count": 109,
   "brawlers": [
     {
       "id": 16000000,
@@ -1296,6 +1296,18 @@
         "en": "VINCE",
         "zhCN": "文斯",
         "zhTW": "文斯"
+      }
+    },
+    {
+      "id": 16000111,
+      "key": "thunderfrog",
+      "name": "THUNDER FROG",
+      "class": "ARTILLERY",
+      "avatar": "brawlers/16000111.png",
+      "names": {
+        "en": "THUNDER FROG",
+        "zhCN": "雷电蛙",
+        "zhTW": "雷電蛙"
       }
     }
   ]

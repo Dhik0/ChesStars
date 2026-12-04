@@ -16,7 +16,7 @@ import kotlin.math.roundToInt
 enum class GradeTier(
     val symbol: String,
     val minScore: Int,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     /** true = 需要胜负 / 机制 / 面板上下文才能判定，纯分数映射不会产出 */
     val contextOnly: Boolean = false,
 ) {

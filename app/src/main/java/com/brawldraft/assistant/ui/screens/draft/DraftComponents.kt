@@ -37,9 +37,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.FactCheck
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Button
@@ -101,6 +101,17 @@ private const val SLOT_SCALE_FROM = 0.88f
 
 /** Ban 位方框边长：与网页版一致，整行高度不再被 Ban 位撑开。 */
 private val BAN_CELL_SIZE = 36.dp
+
+/**
+ * 紧凑档 Ban 位边长。
+ *
+ * 只在「窗口高度不足」时启用（见 `DraftScreen` 的 compact 分支）：两行 Ban 从 72dp
+ * 压到 56dp，省下的 16dp 直接还给英雄池，避免矮窗口里操作台把列表挤没。
+ */
+private val BAN_CELL_COMPACT_SIZE = 28.dp
+
+/** 槽位行高：竖屏 52dp；横屏左栏由调用方给定固定 40dp 行高。 */
+private val SLOT_CELL_HEIGHT = 52.dp
 
 /** Ban 叉号：20dp 见方、2.5dp 线宽。 */
 private val BAN_CROSS_SIZE = 20.dp
@@ -259,12 +270,14 @@ internal fun BanCell(
     active: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    compact: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val side = if (index < 3) DraftSide.ALLY else DraftSide.ENEMY
     val blank = value == EMPTY_BAN
     val filled = value != null && value != EMPTY_BAN && brawler != null
     val shape = RoundedCornerShape(6.dp)
+    val cellSize = if (compact) BAN_CELL_COMPACT_SIZE else BAN_CELL_SIZE
 
     // 激活态的描边不是「换一根线」：颜色与粗细一起过渡。直接 if 切换会在
     // 1dp ↔ 2dp 之间硬跳一帧，整格看起来像被挤了一下。
@@ -285,7 +298,7 @@ internal fun BanCell(
 
     Box(
         modifier = modifier
-            .size(BAN_CELL_SIZE)
+            .size(cellSize)
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .border(BorderStroke(borderWidth, borderColor), shape)
@@ -367,6 +380,7 @@ internal fun SlotCell(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    fillHeight: Boolean = false,
 ) {
     val color = sideColor(side)
     val shape = RoundedCornerShape(8.dp)
@@ -393,7 +407,7 @@ internal fun SlotCell(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .height(52.dp)
+            .then(if (fillHeight) Modifier.fillMaxHeight() else Modifier.height(SLOT_CELL_HEIGHT))
             .clip(shape)
             .background(containerColor)
             .border(
@@ -472,10 +486,15 @@ private fun SlotScore(base: SlotBase) {
     )
 
     Text(
-        text = if (base.hasData) formatScore(animatedScore.toDouble()) else "—",
+        text = if (base.hasData) {
+            formatScore(animatedScore.toDouble())
+        } else {
+            stringResource(R.string.brawler_data_limited)
+        },
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.Bold,
         color = scoreColor,
+        maxLines = 1,
     )
 }
 
@@ -694,13 +713,19 @@ internal fun BrawlerTile(
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
-                text = if (candidate.hasData) formatScore(score) else "—",
+                text = if (candidate.hasData) {
+                    formatScore(score)
+                } else {
+                    stringResource(R.string.brawler_data_limited)
+                },
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontFeatureSettings = "tnum",
                 ),
                 fontSize = if (dense) 11.sp else 10.sp,
                 lineHeight = if (dense) 14.sp else 12.sp,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 color = if (candidate.hasData) {
                     SemanticColors.scoreColor(score, isDark)
                 } else {
@@ -900,7 +925,7 @@ internal fun DraftCompleteBlock(
                 contentPadding = PaddingValues(horizontal = 12.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.FactCheck,
+                    imageVector = Icons.AutoMirrored.Rounded.FactCheck,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
                 )

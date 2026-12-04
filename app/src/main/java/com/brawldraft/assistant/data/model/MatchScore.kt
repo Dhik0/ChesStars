@@ -58,7 +58,7 @@ enum class MatchScore(
  * 模式专属指标（结算面板第 5 项）。淘汰赛没有这一项，所以允许为 null。
  */
 enum class ObjectiveKind(
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
 ) {
     Goals(R.string.objective_goals),
     ZoneSeconds(R.string.objective_zone_seconds),
