@@ -19,3 +19,5 @@ local.properties
 *.jks
 keystore.properties
 /AGENTS.md
+guild.md
+

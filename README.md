@@ -1,169 +1,91 @@
-[English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
+[简体中文](README.md) | [English](README.en.md) | [繁體中文](README.zh-TW.md)
 
 <div align="center">
 
+<img src="docs/assets/chesstars-icon.png" width="120" height="120" style="border-radius: 24px;" alt="ChesStars Icon" />
+
 # ChesStars
 
-**A lightweight, offline-first Brawl Stars Ranked Draft assistant powered by 3v3 regression and symmetric counter-matchup modeling — rebuilt as a native Android app in Kotlin and Jetpack Compose.**
+**为荒野乱斗排位赛BP打造的即时预测与推荐功能APP**
 
+[![GitHub Release](https://img.shields.io/github/v/release/Dhik0/ChesStars?style=flat-square&logo=github&color=black)](https://github.com/Dhik0/ChesStars/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Android%209%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
-[![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#tech-stack)
-[![Status](https://img.shields.io/badge/status-released-brightgreen?style=flat-square)](#project-status)
+[![Platform](https://img.shields.io/badge/platform-Android%209%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#从源码构建)
+[![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#技术栈)
 ![Downloads](https://img.shields.io/github/downloads/Dhik0/ChesStars/total?color=brightgreen)
 
 </div>
 
 
-## Project status
+## 项目状态
 
 | | |
 | :--- | :--- |
-| **ChesStars** — native Android, this repository | ✅ Released · Android 9+ · signed APK on [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
-| **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ Stable · Web / PWA / iOS / PC |
+| **ChesStars** —— 原生 Android（本仓库） | ✅ 已发布 · Android 9+ ·  点此下载-> [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
+| **[ChesStars-Web](https://github.com/Dhik0/ChesStars-Web)** | ✅ 稳定版 · 网页 iOS / PC |
 
-## Why ChesStars?
+## 为什么选择 ChesStars
 
-Ranked gives you roughly twenty seconds per ban and per pick. ChesStars is built for that clock, not for reading stats after the match is over.
+排位 BP 每个 Ban 位、每个 Pick 位只有二十秒左右。ChesStars 就是为这二十秒而生，不再为了ban和pick抓瞎。
 
-### Symmetric Counter-Matchup Engine
+### 对称克制引擎
 
-Most draft tools rank brawlers by popularity alone. ChesStars looks at **both** sides of the board: every ban and every pick you enter re-weights the recommendation, so it accounts for who you are countering and who is already countering you. Suggestions are ordered by an **Overall Draft Score** — one composite number for "how good is this pick right now", never presented as a win rate.
+多数 BP 工具只按英雄热度排序。ChesStars 看的是**双方**：你每填入一个 Ban 或 Pick，推荐都会重新计算，既算你能克制谁，也算谁已经在克制你。候选英雄按**综合推荐得分**排序  使用综合结论，而不是单一的胜率。
 
-### Offline-First · Zero Tracking
+### 快速  · 零追踪
 
-The whole draft engine runs on your device from a bundled dataset — no network round trip per tap.
+整套推荐逻辑都在你的手机本地运行，数据采用非实时更新，每次点选都不需要联网往返。
 
-- No account, no sign-in, no player tag, no Supercell login.
-- No analytics, no ads, no telemetry — your picks never leave the phone.
-- It is a standalone companion app and never touches your game client or account.
+- 不需要账号、不需要登录、不需要填玩家 Tag、不需要绑定 Supercell 账号。
+- 没有统计埋点、没有广告、没有遥测，你选了什么不会离开这台手机。
+- 它是独立的辅助工具，不接触你的游戏客户端和游戏账号。
 
-The single optional network request is the check for a newer meta dataset or a newer release. Skip it and the app is completely offline.
+唯一可选的联网动作是检查有没有更新的数据集或新版本；不检查，App 就完全离线。
 
-### Fast & Intuitive
+### 快、顺手
 
-One screen, one thumb. Tap a slot to fill it, long-press for details, undo when you change your mind. No onboarding, no setup wizard — you are drafting within a minute.
+一个界面，一只手。点格子填入，长按看详情，选错了直接撤回。没有新手引导，没有初始化流程，一分钟内就能开始 BP。
 
-### Multilingual
+### 多语言
 
-Ships in **English**, **简体中文** and **繁體中文**, and follows your system language on first launch.
+内置 **English**、**简体中文**、**繁體中文**，首次启动会跟随系统语言。
 
-## Screenshots
+## 界面预览
 
-> Captured from **ChesStars 2.5.2** on Android.
+> 以下截图取自 **ChesStars 2.1.0**（Android）。
 
 <table>
   <tr>
     <td align="center" rowspan="2" width="36%" valign="middle">
-      <img src="docs/screenshots/draft-board-en.png" width="260" alt="Draft board with ban and pick slots" /><br />
-      <sub>Draft board</sub>
+      <img src="docs/screenshots/draft-board-zh-CN.png" width="260" alt="Ban 与 Pick 面板" /><br />
+      <sub>BP 面板</sub>
     </td>
     <td align="center" valign="middle">
-      <img src="docs/screenshots/worlds-grand-final.jpg" width="480" alt="World Finals Grand Final on stage, Safe Zone, score 3-3" /><br />
-      <sub>The Grand Final, Safe Zone</sub>
+      <img src="docs/screenshots/worlds-grand-final.jpg" width="480" alt="世锦赛决赛现场，安全区域，比分 3-3" /><br />
+      <sub>世锦赛决赛现场，安全区域</sub>
     </td>
   </tr>
   <tr>
     <td align="center" valign="middle">
-      <img src="docs/screenshots/worlds-penny-pick.jpg" width="480" alt="Penny announced on the stage screens as the final pick" /><br />
-      <sub>Penny called as the sixth pick</sub>
+      <img src="docs/screenshots/worlds-penny-pick.jpg" width="480" alt="现场大屏公布最后一手潘妮" /><br />
+      <sub>第 6 手现场公布潘妮</sub>
     </td>
   </tr>
 </table>
 
-> **Validated on a real World Finals draft.** The board on the left recreates the Grand Final draft — Safe Zone, blue side, sixth pick. Penny was on the engine's shortlist for that slot, and Penny was the sixth pick called on stage.
+> **用真实世界赛对局验证过。** 左侧面板复刻的是世锦赛决赛这一局的 BP 安全区域，蓝方末选。引擎给这一手的候选里就有潘妮。
 
-## Tech stack
+## 下载与安装
+点此下载-> [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
 
-Everything is Compose. There is not a single XML layout file in this repository, and that is deliberate.
+## 社区与反馈
 
-| Layer | Choice |
-| :--- | :--- |
-| Language / UI | Kotlin 2.2 · Jetpack Compose · Material 3 (Expressive components) |
-| Theming | [MaterialKolor](https://github.com/jordond/materialkolor) — HCT-based dynamic color, tonal spot / expressive / neutral schemes, AMOLED black |
-| Navigation | `navigation-compose`, predictive back |
-| Persistence | DataStore Preferences for settings, on-disk JSON for match history |
-| Data | Bundled JSON dataset in `assets/` — brawlers, maps, modes, meta |
-| Build | AGP 9.5 · Gradle 9.6 (wrapper) · compileSdk 37 · minSdk 28 |
+- **Discord**   [加入服务器](https://discord.gg/RXM7E5e4U)：排位 BP 建议、Bug 反馈、翻译协作。
+- **QQ 交流群** （[点击一键加群](https://qm.qq.com/q/yJm7ocJ5fO)）：版本更新通知与问题排查。
+- **翻译** —— 每条文案都是一个 `strings.xml` 条目。想让 App 支持你的语言？开个 Issue 认领即可。
 
-A few rules the codebase holds itself to:
+## 开源协议
 
-- Official `androidx.compose.material3` components only — no hand-rolled sliders, switches or fake bottom sheets.
-- Icons come from `material-icons-extended`; no bitmap stand-ins for functional icons.
-- No hard-coded colors in feature code — everything resolves through the generated Material 3 scheme.
-- Every user-visible string lives in `strings.xml`, mirrored across `values/`, `values-zh-rCN/` and `values-zh-rTW/`.
-- Edge-to-edge by default, with predictive back enabled.
+本项目以 **GNU GPLv3** 协议开源，欢迎issue与PR
 
-## Download & install
-
-The signed APK ships as `ChesStars-v2.5.2.apk` on the [latest GitHub Release](https://github.com/Dhik0/ChesStars/releases/latest). The same build is announced in **QQ group `1056621315`** ([join](https://qm.qq.com/q/yJm7ocJ5fO)).
-
-- **Requires Android 9 (API 28) or newer.**
-- Open the downloaded APK and allow installs from your browser or file manager if Android asks.
-- Upgrades from earlier signed builds install in place — the release uses a v3 signature lineage, so there is no uninstall step.
-
-## Build from source
-
-You need **JDK 17+** and the **Android SDK with API 37** installed. The Gradle wrapper fetches Gradle 9.6 for you.
-
-```bash
-git clone https://github.com/Dhik0/ChesStars.git
-cd ChesStars
-```
-
-```powershell
-# Windows
-.\gradlew.bat assembleDebug
-```
-
-```bash
-# macOS / Linux
-./gradlew assembleDebug
-```
-
-The debug APK lands in `app/build/outputs/apk/debug/`. Opening the project in Android Studio works the same way — it syncs the wrapper and the version catalog on first import.
-
-Release builds produce an **unsigned** APK. The published package is that APK signed with `scripts/sign-release.ps1`: the script zipaligns it, signs it with the release key lineage (APK Signature Scheme v3, minSdk 28) and verifies the result. The keystore password is typed at an interactive prompt — it is never stored in the repository, the scripts or the docs.
-
-```powershell
-.\gradlew.bat assembleRelease
-.\scripts\sign-release.ps1 -ApkPath "app\build\outputs\apk\release\app-release-unsigned.apk"
-```
-
-The signed file is written next to the input as `app-release-unsigned-signed.apk`, and the verification report goes to `build/signing-report.txt`. Procedure, certificate lineage and rollback notes: [docs/signing.md](docs/signing.md).
-
-## Project layout
-
-```
-app/src/main/
-├── java/com/brawldraft/assistant/
-│   ├── data/
-│   │   ├── engine/      draft model, scoring, win-rate matrix, meta index
-│   │   ├── review/      post-match review engine and grading
-│   │   ├── meta/        remote dataset fetching, caching, date handling
-│   │   ├── history/     match record codec and repository
-│   │   ├── backup/      settings and history export / import
-│   │   └── sfx/         review sound effects
-│   └── ui/
-│       ├── screens/     draft, history, settings (general / sound / theme / data / review), about
-│       ├── components/  shared composables
-│       ├── navigation/  top-level destinations
-│       ├── image/       brawler avatars loaded from assets
-│       └── theme/       MaterialKolor scheme, typography, semantic + team colors
-├── assets/              brawlers, maps, modes, meta JSON
-└── res/                 strings (en / zh-rCN / zh-rTW), icons, raw sound effects
-```
-
-## Community & Contributing
-
-- **Discord** — [Join the server](https://discord.gg/RXM7E5e4U) for draft feedback, bug reports and translation help.
-- **QQ group** — `1056621315` ([join](https://qm.qq.com/q/yJm7ocJ5fO)) for release announcements and troubleshooting.
-- **Issues** — [Open an issue](https://github.com/Dhik0/ChesStars/issues) for bugs and feature requests.
-- **Translations** — every string is a plain `strings.xml` entry. Want your language in the app? Open an issue and claim it; adding one is a small, self-contained change.
-
-
-## License
-
-ChesStars is released under the **GNU General Public License v3.0** — see [LICENSE](LICENSE). You are free to use, study, share and modify it. If you distribute a modified version, it must stay under the same license with its source available.
-
-Brawl Stars and all related assets and trademarks belong to Supercell. ChesStars is **unofficial fan content**, not affiliated with, endorsed by, or sponsored by Supercell, and is used under the [Supercell Fan Content Policy](https://www.supercell.com/fan-content-policy). The GPL covers this project's own source code only, not Supercell's assets.
+荒野乱斗及相关素材、商标归 Supercell 所有。ChesStars 属于**非官方粉丝内容**，与 Supercell 无隶属关系，也未获其认可或赞助，依 [Supercell 粉丝内容政策](https://www.supercell.com/fan-content-policy) 使用。GPL 仅覆盖本项目自身的源代码，不覆盖 Supercell 的素材。
