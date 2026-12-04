@@ -20,7 +20,7 @@
 | | |
 | :--- | :--- |
 | **ChesStars** —— 原生 Android（本倉庫） | ✅ 已發布 · Android 9+ · 簽章 APK 見 [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
-| **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ 穩定版 · 網頁 / PWA / iOS / Android / PC |
+| **[ChesStars-Web v2.1.0](https://github.com/Dhik0/ChesStars-Web)** | ✅ 穩定版 · 網頁 / PWA / iOS / PC |
 
 ## 為什麼選 ChesStars
 
