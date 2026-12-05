@@ -7,6 +7,8 @@ import com.brawldraft.assistant.data.model.BrawlerClass
 import com.brawldraft.assistant.data.model.MapBrawlerStat
 import com.brawldraft.assistant.data.model.PickOrder
 import java.util.Locale
+import kotlin.math.max
+import kotlin.math.sqrt
 
 /**
  * 选人顺位：先手（1-2 选）/ 中位（3-4 选）/ 后手（5-6 选）。
@@ -270,6 +272,28 @@ object DraftScoring {
     /** 色条口径的绿/红分界：|delta| < 1.5 是「有数据但接近五五开」。 */
     const val MATCHUP_LIGHT_PP = 1.5
 
+    /**
+     * 3×3 网格色条的绿/红分界：**赢面**相对 50% 的偏离（百分点）。
+     *
+     * 网格看的是「这局好不好打」，所以用赢面（Log5 基准 + 残差），不是去偏残差。
+     * 残差只回答「除了他本身强之外还多强」，热门对位普遍在 ±1pp 内，全画成黄的
+     * 就没有决策价值了。
+     */
+    const val MATCHUP_WIN_PP = 2.0
+
+    /** 判色所需的显著性倍数：赢面偏离必须超过 `Z * SE`，否则只是噪音。 */
+    const val MATCHUP_LIGHT_Z = 1.96
+
+    /**
+     * 证据不足的样本量门槛：`n_eff < 107` 时标准误超过 1.53pp，连 ±3pp 都测不准。
+     *
+     * 这是唯一的可信度闸门。**不再按出场率判断**：出场率与 `n_eff` 高度重叠
+     * （低出场对位里 86% 本来就 `n_eff < 107`），多砍的那 14% 恰恰是
+     * 「专精英雄在特定图上真的强」——例如珠珠在 Open Business 出场 0.92%
+     * 但 3506 场、胜率 58.3%，按出场率闸门会被误杀。
+     */
+    const val MATCHUP_MIN_N_EFF = 107.0
+
     private val COUNTER_POSITION_MULT = mapOf(
         PickPosition.FIRST to 1.0,
         PickPosition.MIDDLE to 1.2,
@@ -351,6 +375,34 @@ object DraftScoring {
         else -> CounterLight.EVEN
     }
 
+    /**
+     * 对位残差的标准误（百分点）。
+     *
+     * 用 `sqrt(p(1-p)/n)` 的上界 `sqrt(0.25/n)` 近似：后端没有导出每条边的后验方差，
+     * 这是目前能拿到的最稳估计。`n <= 0` 返回正无穷，保证「没样本」必然判灰。
+     */
+    fun standardErrorPp(nEff: Double?): Double {
+        if (nEff == null || nEff <= 0.0 || nEff.isNaN()) return Double.POSITIVE_INFINITY
+        return sqrt(0.25 / nEff) * 100.0
+    }
+
+    /**
+     * 3×3 网格的色条：按**赢面**判色，并要求偏离超过显著性门槛。
+     *
+     * `need = max(2pp, 1.96 * SE)`：既要幅度够（2 个百分点），也要证据够（1.96σ）。
+     * 这样样本越薄要求越高，颜色不会因为数据量变化而整片翻面。
+     */
+    fun lightOfWinRate(predicted: Double?, sePp: Double): CounterLight {
+        if (predicted == null || predicted.isNaN()) return CounterLight.NONE
+        val deviationPp = (predicted - 0.5) * 100.0
+        val need = max(MATCHUP_WIN_PP, MATCHUP_LIGHT_Z * sePp)
+        return when {
+            deviationPp >= need -> CounterLight.GOOD
+            deviationPp <= -need -> CounterLight.BAD
+            else -> CounterLight.EVEN
+        }
+    }
+
     /** 把一条对位明细映射成色条；只看 delta 一个变量，换边必然互为镜像。 */
     fun counterLight(detail: CounterDetail?): CounterLight {
         if (detail == null || !detail.hasSample) return CounterLight.NONE
@@ -428,8 +480,17 @@ object DraftScoring {
     /**
      * 3×3 对位格的唯一取数入口：直接吃 `lookupMatchup`，不经过任何列表兜底。
      *
-     * 对称性由此保证：`matchupCell(A,B).deltaPp == -matchupCell(B,A).deltaPp`，
-     * 因此两格颜色必然互为镜像。`deltaPp == 0` 会落到 `EVEN`（黄），不是空白。
+     * 灯色按**赢面**（Log5 基准 + 残差）判定，并要求偏离超过显著性门槛：
+     *
+     * * 灰 `NONE`：`n_eff < 107`——样本太薄，连 ±3pp 都测不准；
+     * * 绿 `GOOD` / 红 `BAD`：赢面偏离 50% 达 2pp 且超过 1.96×SE；
+     * * 黄 `EVEN`：有可靠数据，但确实接近五五开（这是有效信息，不是缺失）。
+     *
+     * **不按出场率判灰**（地图级和模式级都不）：冷门英雄在特定图上的强对位是
+     * 真实信息，出场率与 `n_eff` 高度重叠，多砍的那部分恰恰是专精位。
+     *
+     * 对称性由 `lookup` 保证：`matchupCell(A,B).deltaPp == -matchupCell(B,A).deltaPp`，
+     * 且 `predicted(B,A) == 1 - predicted(A,B)`，因此两格颜色必然互为镜像。
      */
     fun matchupCell(
         index: MetaIndex,
@@ -440,8 +501,25 @@ object DraftScoring {
     ): MatchupCellView {
         val hit = index.matrix.lookup(mapName, mode, idA, idB)
             ?: return MatchupCellView(CounterLight.NONE, null, null, null)
+
+        val statA = index.mapStat(mapName, idA)
+        val statB = index.mapStat(mapName, idB)
+
+        // 证据闸门：只看有效样本量。
+        // 不按出场率判灰——低出场对位里 86% 本来就 n_eff < 107，多砍的那 14%
+        // 是「专精英雄在特定图上真的强」（珠珠 / Open Business 出场 0.92%、
+        // 3506 场、胜率 58.3%），不该被一刀切掉。
+        if (hit.nEff < MATCHUP_MIN_N_EFF) {
+            return MatchupCellView(CounterLight.NONE, hit.deltaPp, hit.nEff, hit.source)
+        }
+
+        val predicted = predictedWinRate(
+            statA?.let { baseRateOf(it) } ?: 0.5,
+            statB?.let { baseRateOf(it) } ?: 0.5,
+            hit.deltaPp,
+        )
         return MatchupCellView(
-            light = lightOfDelta(hit.deltaPp),
+            light = lightOfWinRate(predicted, standardErrorPp(hit.nEff)),
             deltaPp = hit.deltaPp,
             nEff = hit.nEff,
             source = hit.source,
