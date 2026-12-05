@@ -260,7 +260,11 @@ fun DraftScreen(
     }
 
     val mapLabel = index.mapNames(state.mapName)?.forLanguageTag(languageTag) ?: state.mapName
-    val mapGames = index.mapConfigs.firstOrNull { it.name == state.mapName }?.totalGames ?: 0L
+    // 场次以 brawl_meta 为准：`mapConfigs`（assets/data/maps.json）的 totalGames 是
+    // 静态旧快照，和元数据不同步，会显示成「单图 15 万、总计 941 万」。
+    val mapGames = index.mapByName[state.mapName]?.totalGames
+        ?: index.mapConfigs.firstOrNull { it.name == state.mapName }?.totalGames
+        ?: 0L
 
     /** 英雄池：竖屏固定 5 列，横屏按右栏宽度自适应 4~6 列。 */
     @Composable

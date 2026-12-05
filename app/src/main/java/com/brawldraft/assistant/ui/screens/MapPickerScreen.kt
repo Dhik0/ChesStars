@@ -167,6 +167,8 @@ fun MapPickerScreen(
                                                 MapCard(
                                                     map = map,
                                                     label = map.names.forLanguageTag(languageTag),
+                                                    games = index.mapByName[map.name]?.totalGames
+                                                        ?: map.totalGames,
                                                     selected = map.name == currentMap,
                                                     onClick = { onSelect(map) },
                                                     modifier = Modifier.weight(1f),
@@ -258,6 +260,12 @@ private fun ModeGroupRow(
 private fun MapCard(
     map: MapConfig,
     label: String,
+    /**
+     * 样本量。**必须由调用方从 `brawl_meta.json` 的 `maps[].total_games` 传入**：
+     * `MapConfig`（`assets/data/maps.json`）里的 `total_games` 是一份静态旧快照，
+     * 与元数据不同步，直接用它会出现「总场次 941 万、单图只有 15 万」的矛盾。
+     */
+    games: Long,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -321,7 +329,7 @@ private fun MapCard(
                         modifier = Modifier.weight(1f),
                     )
                     Text(
-                        text = stringResource(R.string.common_games, map.totalGames),
+                        text = stringResource(R.string.common_games, games),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
