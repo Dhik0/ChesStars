@@ -13,8 +13,8 @@ android {
         applicationId = "com.brawldraft.assistant"
         minSdk = 28
         targetSdk = 37
-        versionCode = 22
-        versionName = "2.5.5"
+        versionCode = 23
+        versionName = "2.5.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
