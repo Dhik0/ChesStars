@@ -8,7 +8,6 @@
 
 **An app for real-time prediction and recommendations in Brawl Stars Ranked BP**
 
-[![GitHub Release](https://img.shields.io/github/v/release/Dhik0/ChesStars?style=flat-square&logo=github&color=black)](https://github.com/Dhik0/ChesStars/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square)](LICENSE)
 [![Platform](https://img.shields.io/badge/platform-Android%209%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](#build-from-source)
 [![Kotlin](https://img.shields.io/badge/Kotlin%20%2B%20Compose-Material%203-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](#tech-stack)
