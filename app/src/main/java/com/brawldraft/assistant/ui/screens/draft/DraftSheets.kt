@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.brawldraft.assistant.R
 import com.brawldraft.assistant.data.engine.Candidate
 import com.brawldraft.assistant.data.engine.CounterDetail
+import com.brawldraft.assistant.data.engine.CounterLight
 import com.brawldraft.assistant.data.engine.DraftPhase
 import com.brawldraft.assistant.data.engine.DraftScoring
 import com.brawldraft.assistant.data.engine.MatchupRow
@@ -91,7 +92,11 @@ internal fun MatchupSheet(
     var tab by rememberSaveable { mutableStateOf(0) }
     val sheetState = rememberBottomSheetState(initialValue = SheetValue.Hidden)
 
-    val rows = if (tab == 0) breakdown.weak else breakdown.strong
+    val rows = when (tab) {
+        0 -> breakdown.weak
+        1 -> breakdown.even
+        else -> breakdown.strong
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         // 头部：英雄 + 本图评分 + 顺位
@@ -157,12 +162,13 @@ internal fun MatchupSheet(
         ) {
             listOf(
                 stringResource(R.string.matchup_weak) to breakdown.weak.size,
+                stringResource(R.string.matchup_even) to breakdown.even.size,
                 stringResource(R.string.matchup_strong) to breakdown.strong.size,
             ).forEachIndexed { position, (label, count) ->
                 SegmentedButton(
                     selected = tab == position,
                     onClick = { tab = position },
-                    shape = SegmentedButtonDefaults.itemShape(position, 2),
+                    shape = SegmentedButtonDefaults.itemShape(position, 3),
                     icon = {},
                     label = { Text("$label $count") },
                 )
@@ -180,7 +186,11 @@ internal fun MatchupSheet(
             ) {
                 Text(
                     text = stringResource(
-                        if (tab == 0) R.string.matchup_weak_empty else R.string.matchup_strong_empty,
+                        when (tab) {
+                            0 -> R.string.matchup_weak_empty
+                            1 -> R.string.matchup_even_empty
+                            else -> R.string.matchup_strong_empty
+                        },
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -203,7 +213,6 @@ internal fun MatchupSheet(
                 items(rows, key = { it.opponentId }, contentType = { "matchup" }) { row ->
                     MatchupRowItem(
                         row = row,
-                        positive = tab == 1,
                         languageTag = languageTag,
                         index = index,
                     )
@@ -241,7 +250,6 @@ internal fun MatchupSheet(
 @Composable
 private fun MatchupRowItem(
     row: MatchupRow,
-    positive: Boolean,
     languageTag: String,
     index: MetaIndex,
 ) {
@@ -287,7 +295,12 @@ private fun MatchupRowItem(
             text = signedPp(row.delta),
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
-            color = if (positive) SemanticColors.CounterGood else SemanticColors.CounterBad,
+            // 颜色由灯决定，和 3×3 网格同一个判定
+            color = when (DraftScoring.lightOfResidual(row.delta, row.samples)) {
+                CounterLight.GOOD -> SemanticColors.CounterGood
+                CounterLight.BAD -> SemanticColors.CounterBad
+                else -> SemanticColors.CounterEven
+            },
         )
     }
 }
@@ -628,17 +641,6 @@ private fun CounterDetailRow(
             modifier = Modifier.weight(1f),
         )
         if (detail.hasSample) {
-            if (detail.predictedWinRate != null) {
-                Text(
-                    text = stringResource(
-                        R.string.detail_expected,
-                        Math.round(detail.predictedWinRate * 100).toString(),
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.width(6.dp))
-            }
             Text(
                 text = Math.round(detail.samples).toString(),
                 style = MaterialTheme.typography.labelSmall,
@@ -649,10 +651,10 @@ private fun CounterDetailRow(
                 text = signedPp(detail.delta),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
-                color = if (detail.delta > 0) {
-                    SemanticColors.CounterGood
-                } else {
-                    SemanticColors.CounterBad
+                color = when (DraftScoring.lightOfResidual(detail.delta, detail.samples)) {
+                    CounterLight.GOOD -> SemanticColors.CounterGood
+                    CounterLight.BAD -> SemanticColors.CounterBad
+                    else -> SemanticColors.CounterEven
                 },
             )
         } else {

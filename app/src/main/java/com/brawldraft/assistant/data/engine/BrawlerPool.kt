@@ -15,7 +15,7 @@ import com.brawldraft.assistant.data.model.Rarity
  */
 
 /** 顶部高优先推荐区取前多少名（5 列 × 2 行 + 2）。 */
-const val TOP_PICK_COUNT = 12
+const val TOP_PICK_COUNT = 20
 
 /** 一个稀有度分区。 */
 @Immutable

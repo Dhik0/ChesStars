@@ -238,6 +238,8 @@
     <string name="matchup_map_score">本圖評分</string>
     <string name="matchup_weak">劣勢</string>
     <string name="matchup_strong">優勢</string>
+    <string name="matchup_even">均勢</string>
+    <string name="matchup_even_empty">沒有明顯均勢的對位</string>
     <string name="matchup_weak_empty">沒有明顯被克制的對位</string>
     <string name="matchup_strong_empty">沒有明顯佔優的對位</string>
     <string name="matchup_no_records">該英雄在這張圖還沒有對位記錄</string>
@@ -245,7 +247,7 @@
     <string name="matchup_mode_note">目前顯示的是模式級對位，該圖樣本不足。</string>
     <string name="matchup_open_breakdown">查看算分明細</string>
     <string name="matchup_no_map_data">本圖無資料</string>
-    <string name="matchup_row_meta">%1$s · %2$s 場</string>
+    <string name="matchup_row_meta">%1$s · %2$s 有效樣本</string>
 
     <!-- 算分明細 -->
     <string name="detail_win_rate_line">勝率 %1$s%% · 出場率 %2$s</string>

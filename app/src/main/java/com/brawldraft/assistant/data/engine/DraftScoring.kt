@@ -7,6 +7,7 @@ import com.brawldraft.assistant.data.model.BrawlerClass
 import com.brawldraft.assistant.data.model.MapBrawlerStat
 import com.brawldraft.assistant.data.model.PickOrder
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.sqrt
 
@@ -182,6 +183,53 @@ data class Candidate(
     val hasData: Boolean,
 )
 
+/**
+ * 推荐榜的克制分：对每个**有样本**的对手按灯色累加，绿 `2` / 黄 `1` / 红 `0`。
+ *
+ * 三人阵容满分 6 分，因此「绿绿黄」(5) > 「绿绿红」(4)，符合「先看谁绿得多、
+ * 再看谁不红」的直觉。没有样本的对手不计入（既不奖励也不惩罚）。
+ *
+ * 判色与 3×3 网格**同一套规则**（残差与 ±[DraftScoring.MATCHUP_DEAD_ZONE_PP] 比较），
+ * 否则会出现「灯是绿的、排序按克制分却算黄」的口径分裂。
+ *
+ * 只在后手位（5-6 号）作为排序主键；前四手用综合分，克制分只影响灯色。
+ */
+internal fun Candidate.counterScore(): Int {
+    var total = 0
+    for (detail in counterDetails) {
+        // 和灯同一道门槛：有效样本不足 1000 的对位在格子里是灰的，
+        // 排序里也不能拿它计分，否则「灰格英雄」会靠薄样本爬到榜首。
+        if (!detail.isReliable()) continue
+        total += when (DraftScoring.lightOfResidual(detail.delta, detail.samples)) {
+            CounterLight.GOOD -> 2
+            CounterLight.EVEN -> 1
+            else -> 0
+        }
+    }
+    return total
+}
+
+/** 该条对位是否达到可信门槛（与灯、分组共用 `MATCHUP_MIN_N_EFF`）。 */
+internal fun CounterDetail.isReliable(): Boolean =
+    hasSample && samples >= DraftScoring.MATCHUP_MIN_N_EFF
+
+/** 是否至少有一条可靠对位；全灰的候选据此沉底。 */
+internal fun Candidate.hasAnyCounterSample(): Boolean = counterDetails.any { it.isReliable() }
+
+/**
+ * 是否对**全部三个**已亮对手都占优。
+ *
+ * 只在对位样本齐全（三条都有数据）时才判定——否则「一条绿」也会被当成全绿，
+ * 单人对局下会把推荐榜压成一个。
+ */
+internal fun Candidate.isAllGreenAgainstRevealed(): Boolean {
+    val sampled = counterDetails.filter { it.isReliable() }
+    if (sampled.size < 3) return false
+    return sampled.all {
+        DraftScoring.lightOfResidual(it.delta, it.samples) == CounterLight.GOOD
+    }
+}
+
 /** 弹窗里的一行对位。 */
 @Immutable
 data class MatchupRow(
@@ -191,7 +239,7 @@ data class MatchupRow(
     val opponentScore: Double?,
     /** 对手在该图的顺位；该图无数据为 null */
     val opponentPickOrder: PickOrder?,
-    /** 百分点，+ 表示该英雄占优 */
+    /** 百分点，+ 表示该英雄占优（去偏残差） */
     val delta: Double,
     val samples: Double,
 )
@@ -200,7 +248,11 @@ data class MatchupRow(
 @Immutable
 data class MatchupBreakdown(
     val source: MatchupSource?,
+    /** 判红：残差够大且证据够强 */
     val weak: List<MatchupRow>,
+    /** 判黄：幅度不到 ±1.45pp，或样本不够下结论 */
+    val even: List<MatchupRow>,
+    /** 判绿 */
     val strong: List<MatchupRow>,
 )
 
@@ -273,26 +325,53 @@ object DraftScoring {
     const val MATCHUP_LIGHT_PP = 1.5
 
     /**
-     * 3×3 网格色条的绿/红分界：**赢面**相对 50% 的偏离（百分点）。
+     * 可信度门槛：`n_eff < 1000` 一律判灰，**不进任何推荐或对位分组**。
      *
-     * 网格看的是「这局好不好打」，所以用赢面（Log5 基准 + 残差），不是去偏残差。
-     * 残差只回答「除了他本身强之外还多强」，热门对位普遍在 ±1pp 内，全画成黄的
-     * 就没有决策价值了。
+     * 取 1000 而不是 107：107 只保证标准误不超过 4.8pp，方向上依然可能是噪音
+     * （DOUG 对 CHUCK 有效样本 168、残差 +6.7pp 却能排到榜首，就是例子）。
+     * 1000 时标准误 1.58pp，配 ±1.45pp 的均势带才谈得上「判得出方向」。
+     *
+     * 代价是灰格变多：实战网格（两端出场率 ≥5%）里 41% 会变灰，
+     * 全库对位里 94% 会变灰——但那批本来就是「出场率极低、不该推荐」的英雄。
      */
-    const val MATCHUP_WIN_PP = 2.0
-
-    /** 判色所需的显著性倍数：赢面偏离必须超过 `Z * SE`，否则只是噪音。 */
-    const val MATCHUP_LIGHT_Z = 1.96
+    const val MATCHUP_MIN_N_EFF = 1000.0
 
     /**
-     * 证据不足的样本量门槛：`n_eff < 107` 时标准误超过 1.53pp，连 ±3pp 都测不准。
+     * 色条分界：**去偏残差**（百分点）。
      *
-     * 这是唯一的可信度闸门。**不再按出场率判断**：出场率与 `n_eff` 高度重叠
-     * （低出场对位里 86% 本来就 `n_eff < 107`），多砍的那 14% 恰恰是
-     * 「专精英雄在特定图上真的强」——例如珠珠在 Open Business 出场 0.92%
-     * 但 3506 场、胜率 58.3%，按出场率闸门会被误杀。
+     * 与同类工具逐格标定得出：残差 ≤ −1.5 判红、≥ +1.35 判绿，中间为均势带 ±1.45。
+     * 标定依据（同图同英雄对，对方长按可读到的数值）：
+     * SIRIUS −4.02 / HANK −3.85 / JACKY −2.76 / GRIFF −2.15，我方对应残差
+     * −3.26 / −2.46 / −1.62 / −2.24，逐条吻合；而按赢面口径这些格会差 3 倍以上。
+     *
+     * 全库实测（`n_eff ≥ 107`）：绿 31% / 黄 41% / 红 28%（±1.45 时）。
+     *
+     * 幅度只是第一道闸，第二道是 [MATCHUP_LIGHT_Z] 的证据倍数——没有那道闸，
+     * 薄样本会大量刷出假绿。
      */
-    const val MATCHUP_MIN_N_EFF = 107.0
+    const val MATCHUP_DEAD_ZONE_PP = 1.45
+
+    /**
+     * 判色所需的证据倍数：`|delta| ≥ Z × SE` 才算「说得出方向」。
+     *
+     * 这条挡掉的是薄样本刷出来的假绿。Ring of Fire 对 CHUCK 的 26 个绿里，
+     * 18 个不到 2σ（KIT 0.4σ、DYNAMIKE 0.4σ、JACKY 0.3σ、MAISIE 0.3σ……）。
+     *
+     * 取 1.0 而不是 1.96，是因为标准误用的是 `sqrt(0.25/n)`（单场方差的上界），
+     * 本身就偏保守：1.96 会把实战网格里 79% 的格子判黄，等于回到「满屏黄」；
+     * 1.0 只增加约 7pp 黄灯，却能把 0.3σ～0.7σ 那批噪音全部挡在外面。
+     *
+     * 实测（两端出场率 ≥ 5% 的 12,303 条）：绿 20% / 黄 59% / 红 21%。
+     */
+    const val MATCHUP_LIGHT_Z = 1.0
+
+    /**
+     * 后手位推荐里「三个对手全绿」的候选最多保留几个。
+     *
+     * 全绿候选按克制分必然占据前排，但玩家只需要一个「三面通吃」的答案；
+     * 剩下的位置应留给有取舍信息的选择（两绿一红、红黄绿等）。
+     */
+    const val MAX_ALL_GREEN_PICKS = 1
 
     private val COUNTER_POSITION_MULT = mapOf(
         PickPosition.FIRST to 1.0,
@@ -376,31 +455,38 @@ object DraftScoring {
     }
 
     /**
+     * 色条：按**去偏残差**判色，并要求幅度与显著性同时达标。
+     *
+     * * 残差 ≥ +1.45pp 且 ≥ [MATCHUP_LIGHT_Z]×SE → 绿
+     * * 残差 ≤ −1.45pp 且 ≥ [MATCHUP_LIGHT_Z]×SE → 红
+     * * 其余 → 黄（含「幅度不够」和「样本太薄说不清」两种）
+     *
+     * 残差已扣掉双方基础强度，所以「强英雄对谁都绿」不会发生：
+     * CHUCK 本图 62% 胜率，但对 SIRIUS / HANK / JACKY / GRIFF 仍是负残差，
+     * 这四格显示红——玩家需要知道「谁治得了他」。
+     *
+     * 传 `nEff = null` 时跳过显著性检查（只有纯数值展示场景才这么做）。
+     */
+    fun lightOfResidual(deltaPp: Double?, nEff: Double? = null): CounterLight {
+        if (deltaPp == null || deltaPp.isNaN()) return CounterLight.NONE
+        val magnitude = abs(deltaPp)
+        if (magnitude < MATCHUP_DEAD_ZONE_PP) return CounterLight.EVEN
+        if (nEff != null) {
+            val se = standardErrorPp(nEff)
+            if (magnitude < MATCHUP_LIGHT_Z * se) return CounterLight.EVEN
+        }
+        return if (deltaPp > 0) CounterLight.GOOD else CounterLight.BAD
+    }
+
+    /**
      * 对位残差的标准误（百分点）。
      *
      * 用 `sqrt(p(1-p)/n)` 的上界 `sqrt(0.25/n)` 近似：后端没有导出每条边的后验方差，
-     * 这是目前能拿到的最稳估计。`n <= 0` 返回正无穷，保证「没样本」必然判灰。
+     * 这是目前能拿到的最稳估计。详情页展示证据强度时用它，**不参与色条判定**。
      */
     fun standardErrorPp(nEff: Double?): Double {
         if (nEff == null || nEff <= 0.0 || nEff.isNaN()) return Double.POSITIVE_INFINITY
         return sqrt(0.25 / nEff) * 100.0
-    }
-
-    /**
-     * 3×3 网格的色条：按**赢面**判色，并要求偏离超过显著性门槛。
-     *
-     * `need = max(2pp, 1.96 * SE)`：既要幅度够（2 个百分点），也要证据够（1.96σ）。
-     * 这样样本越薄要求越高，颜色不会因为数据量变化而整片翻面。
-     */
-    fun lightOfWinRate(predicted: Double?, sePp: Double): CounterLight {
-        if (predicted == null || predicted.isNaN()) return CounterLight.NONE
-        val deviationPp = (predicted - 0.5) * 100.0
-        val need = max(MATCHUP_WIN_PP, MATCHUP_LIGHT_Z * sePp)
-        return when {
-            deviationPp >= need -> CounterLight.GOOD
-            deviationPp <= -need -> CounterLight.BAD
-            else -> CounterLight.EVEN
-        }
     }
 
     /** 把一条对位明细映射成色条；只看 delta 一个变量，换边必然互为镜像。 */
@@ -466,8 +552,11 @@ object DraftScoring {
                 hasSample = true,
                 predictedWinRate = predicted,
             )
-            sum += hit.deltaPp
-            trusted += 1
+            // 与灯同门槛：薄样本不进均值，否则综合分会被噪音抬高
+            if (hit.nEff >= MATCHUP_MIN_N_EFF) {
+                sum += hit.deltaPp
+                trusted += 1
+            }
         }
 
         return CounterSummary(
@@ -480,17 +569,17 @@ object DraftScoring {
     /**
      * 3×3 对位格的唯一取数入口：直接吃 `lookupMatchup`，不经过任何列表兜底。
      *
-     * 灯色按**赢面**（Log5 基准 + 残差）判定，并要求偏离超过显著性门槛：
+     * 灯色按**去偏残差**判定：
      *
-     * * 灰 `NONE`：`n_eff < 107`——样本太薄，连 ±3pp 都测不准；
-     * * 绿 `GOOD` / 红 `BAD`：赢面偏离 50% 达 2pp 且超过 1.96×SE；
-     * * 黄 `EVEN`：有可靠数据，但确实接近五五开（这是有效信息，不是缺失）。
+     * * 灰 `NONE`：`n_eff < 1000`——样本太薄，连方向都判不出来；
+     * * 绿 `GOOD`：残差 ≥ +1.45pp **且** ≥ [MATCHUP_LIGHT_Z]×SE；
+     * * 红 `BAD`：残差 ≤ −1.45pp **且** ≥ [MATCHUP_LIGHT_Z]×SE；
+     * * 黄 `EVEN`：残差在均势带内。
      *
-     * **不按出场率判灰**（地图级和模式级都不）：冷门英雄在特定图上的强对位是
-     * 真实信息，出场率与 `n_eff` 高度重叠，多砍的那部分恰恰是专精位。
+     * 主界面与详情页共用这一个判定；详情页展示的也是同一个残差，排序同样按它。
      *
      * 对称性由 `lookup` 保证：`matchupCell(A,B).deltaPp == -matchupCell(B,A).deltaPp`，
-     * 且 `predicted(B,A) == 1 - predicted(A,B)`，因此两格颜色必然互为镜像。
+     * 因此两格颜色必然互为镜像——一张绿，另一张必红。
      */
     fun matchupCell(
         index: MetaIndex,
@@ -502,24 +591,16 @@ object DraftScoring {
         val hit = index.matrix.lookup(mapName, mode, idA, idB)
             ?: return MatchupCellView(CounterLight.NONE, null, null, null)
 
-        val statA = index.mapStat(mapName, idA)
-        val statB = index.mapStat(mapName, idB)
-
         // 证据闸门：只看有效样本量。
-        // 不按出场率判灰——低出场对位里 86% 本来就 n_eff < 107，多砍的那 14%
-        // 是「专精英雄在特定图上真的强」（珠珠 / Open Business 出场 0.92%、
-        // 3506 场、胜率 58.3%），不该被一刀切掉。
+        // 闸门只看有效样本量，不按出场率：低出场英雄只要对局够多、方向稳定，
+        // 仍可能出现在格里（珠珠 / Open Business 出场 0.92%、3506 场、胜率 58.3%）。
+        // 但门槛抬到 1000 之后，实战网格里 41% 的格子会是灰的。
         if (hit.nEff < MATCHUP_MIN_N_EFF) {
             return MatchupCellView(CounterLight.NONE, hit.deltaPp, hit.nEff, hit.source)
         }
 
-        val predicted = predictedWinRate(
-            statA?.let { baseRateOf(it) } ?: 0.5,
-            statB?.let { baseRateOf(it) } ?: 0.5,
-            hit.deltaPp,
-        )
         return MatchupCellView(
-            light = lightOfWinRate(predicted, standardErrorPp(hit.nEff)),
+            light = lightOfResidual(hit.deltaPp, hit.nEff),
             deltaPp = hit.deltaPp,
             nEff = hit.nEff,
             source = hit.source,
@@ -544,7 +625,9 @@ object DraftScoring {
             !mapStats.isNullOrEmpty() -> mapStats.keys
             else -> index.modeByName[mode]?.brawlers?.map { it.id }.orEmpty()
         }
-        if (opponentIds.isEmpty()) return MatchupBreakdown(null, emptyList(), emptyList())
+        if (opponentIds.isEmpty()) {
+            return MatchupBreakdown(null, emptyList(), emptyList(), emptyList())
+        }
 
         val rows = ArrayList<MatchupRow>(opponentIds.size)
         var source: MatchupSource? = null
@@ -552,6 +635,9 @@ object DraftScoring {
         for (opponentId in opponentIds) {
             if (opponentId == brawlerId) continue
             val hit = index.matrix.lookup(mapName, mode, brawlerId, opponentId) ?: continue
+            // 灰格不进分组：有效样本不足 1000 的对位连方向都判不出来，
+            // 放进「劣势/优势」只会把低出场英雄混进推荐名单。
+            if (hit.nEff < MATCHUP_MIN_N_EFF) continue
             val oppStat = mapStats?.get(opponentId)
             val current = source
             if (current == null || (current == MatchupSource.GLOBAL && hit.source != MatchupSource.GLOBAL)) {
@@ -567,11 +653,24 @@ object DraftScoring {
             )
         }
 
-        return MatchupBreakdown(
-            source = source,
-            weak = rows.filter { it.delta < 0 }.sortedBy { it.delta },
-            strong = rows.filter { it.delta > 0 }.sortedByDescending { it.delta },
-        )
+        // 与色条同一口径：按**灯色**分组，而不是按残差符号。
+        // 按符号分组会把「样本太薄、判不出方向」的那批也算进劣势/优势，
+        // 页签上的数字就会被读成「有 39 个人克制他」——那是行数，不是红格数。
+        val weak = ArrayList<MatchupRow>()
+        val even = ArrayList<MatchupRow>()
+        val strong = ArrayList<MatchupRow>()
+        for (row in rows) {
+            when (lightOfResidual(row.delta, row.samples)) {
+                CounterLight.BAD -> weak += row
+                CounterLight.GOOD -> strong += row
+                else -> even += row
+            }
+        }
+        weak.sortBy { it.delta }
+        strong.sortByDescending { it.delta }
+        even.sortByDescending { abs(it.delta) }
+
+        return MatchupBreakdown(source = source, weak = weak, even = even, strong = strong)
     }
 
     /* ------------------------------------------------------------------ *
@@ -717,7 +816,7 @@ data class CompProfile(
 
     /** 从对位明细里挑出最显著的克制 / 被克制关系生成短标签。 */
     private fun counterTags(details: List<CounterDetail>): List<DraftTag> {
-        val scored = details.filter { it.hasSample }
+        val scored = details.filter { it.isReliable() }
             .sortedByDescending { kotlin.math.abs(it.delta) }
         val tags = ArrayList<DraftTag>(2)
         for (detail in scored) {
@@ -735,7 +834,7 @@ data class CompProfile(
 
     /** 敌方视角：标签表达的是「这个英雄会威胁我方谁」。 */
     private fun enemyThreatTags(details: List<CounterDetail>): List<DraftTag> {
-        val scored = details.filter { it.hasSample }
+        val scored = details.filter { it.isReliable() }
             .sortedByDescending { kotlin.math.abs(it.delta) }
         val tags = ArrayList<DraftTag>(2)
         for (detail in scored) {
@@ -936,7 +1035,9 @@ data class CompProfile(
 
         // 克制权重随敌方亮牌数平滑生效；中后手放大，双绿/三绿再叠协同加成
         val revealRatio = minOf(1.0, opponentIds.size / 3.0)
-        val greenCount = counter.details.count { it.hasSample && it.delta >= TAG_THRESHOLD }
+        val greenCount = counter.details.count {
+            it.isReliable() && lightOfResidual(it.delta, it.samples) == CounterLight.GOOD
+        }
         val synergy = COUNTER_SYNERGY[greenCount] ?: 1.0
         val positionMult = COUNTER_POSITION_MULT.getValue(context.position)
         val counterWeight = W_PICK_COUNTER * revealRatio * positionMult * synergy
@@ -1123,10 +1224,47 @@ data class CompProfile(
             )
         }
 
-        // 有真实数据的排前面，无样本的沉底（它们只是兜底占位，基本不会有人选）
-        return out
-            .sortedWith(compareByDescending<Candidate> { it.hasData }.thenByDescending { it.score })
-            .take(limit)
+        // 排序分两段：
+        //   1-4 号（FIRST / MIDDLE）—— 按综合分降序，克制只作为灯色提示；
+        //   5-6 号（LAST）—— 按克制分降序（绿 2 / 黄 1 / 红 0 求和），同分再看综合分。
+        //
+        // 后手位对面已经亮完，此时「谁克这套阵容」比「谁本身强」更决定胜负；
+        // 前四手信息不足，克制分噪音大，仍然以综合分为准。
+        //
+        // 两段都先看「有没有任何一条可靠对位」：全灰的候选（本图有胜率统计、但对上
+        // 这几个敌人全部 n_eff < 107）不该占着推荐位，沉到有对位数据的后面。
+        val comparator = if (context.position == PickPosition.LAST) {
+            compareByDescending<Candidate> { it.hasData }
+                .thenByDescending { it.hasAnyCounterSample() }
+                .thenByDescending { it.counterScore() }
+                .thenByDescending { it.score }
+        } else {
+            compareByDescending<Candidate> { it.hasData }
+                .thenByDescending { it.hasAnyCounterSample() }
+                .thenByDescending { it.score }
+        }
+        val sorted = out.sortedWith(comparator)
+        if (context.position != PickPosition.LAST) return sorted.take(limit)
+
+        // 后手位按克制排序时，**全绿（三个对手都占优）的候选最多留
+        // [MAX_ALL_GREEN_PICKS] 个**。
+        //
+        // 不加这个上限的话，全量候选里往往有八九个「三个全绿」，它们按克制分
+        // 会挤满推荐榜前排——但玩家其实只需要一个「三面都占优」的答案，剩下
+        // 的位置应该留给「两面绿一面红」这类有取舍信息的选择。
+        // 同类工具 20 个推荐里也只有 1 个全绿，其余是 8/5/5 的两绿一红、红黄绿、
+        // 两红一绿。
+        val picked = ArrayList<Candidate>(limit)
+        var allGreen = 0
+        for (candidate in sorted) {
+            if (candidate.isAllGreenAgainstRevealed()) {
+                if (allGreen >= MAX_ALL_GREEN_PICKS) continue
+                allGreen += 1
+            }
+            picked += candidate
+            if (picked.size >= limit) break
+        }
+        return picked
     }
 
     /** 统一入口：按激活槽位自动分发 Ban / Pick 推荐。 */

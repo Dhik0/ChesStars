@@ -238,6 +238,8 @@
     <string name="matchup_map_score">Map score</string>
     <string name="matchup_weak">Weak</string>
     <string name="matchup_strong">Strong</string>
+    <string name="matchup_even">Even</string>
+    <string name="matchup_even_empty">No even matchups</string>
     <string name="matchup_weak_empty">No clear counters against you</string>
     <string name="matchup_strong_empty">No clear counters in your favour</string>
     <string name="matchup_no_records">No matchup records for this hero on this map</string>
@@ -245,7 +247,7 @@
     <string name="matchup_mode_note">Showing mode-level matchups, the map sample is too small.</string>
     <string name="matchup_open_breakdown">View score breakdown</string>
     <string name="matchup_no_map_data">No map data</string>
-    <string name="matchup_row_meta">%1$s · %2$s games</string>
+    <string name="matchup_row_meta">%1$s · %2$s eff. samples</string>
 
     <!-- Score breakdown -->
     <string name="detail_win_rate_line">Win %1$s%% · Pick %2$s</string>
