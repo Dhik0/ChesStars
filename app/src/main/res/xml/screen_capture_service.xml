@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  只申请「截屏」这一项能力，其余全部关闭：
+    canRetrieveWindowContent=false —— 不读任何界面内容
+    accessibilityEventTypes 只留窗口切换 —— 不消费事件流
+  这样系统的无障碍提示里，能力范围是最小的那一档。
+-->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canRetrieveWindowContent="false"
+    android:canTakeScreenshot="true"
+    android:description="@string/capture_service_desc"
+    android:notificationTimeout="100" />

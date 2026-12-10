@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import com.brawldraft.assistant.data.engine.ActiveKind
 import com.brawldraft.assistant.data.engine.ActiveSlot
 import com.brawldraft.assistant.data.engine.BAN_SLOTS
+import com.brawldraft.assistant.data.engine.BAN_SLOTS_PER_TEAM
 import com.brawldraft.assistant.data.engine.DraftSide
 import com.brawldraft.assistant.data.engine.DraftState
 import com.brawldraft.assistant.data.engine.EMPTY_BAN
@@ -18,6 +19,7 @@ import com.brawldraft.assistant.data.engine.applyPick
 import com.brawldraft.assistant.data.engine.clearSlot
 import com.brawldraft.assistant.data.engine.createDraft
 import com.brawldraft.assistant.data.engine.currentPosition
+import com.brawldraft.assistant.data.engine.nextSlot
 import com.brawldraft.assistant.data.engine.resetDraft
 import com.brawldraft.assistant.data.engine.slotPickNumbers
 import com.brawldraft.assistant.data.engine.toContext
@@ -143,6 +145,46 @@ class DraftSession(
 
     /** 「空 Ban」：占满当前槽位但不锁定英雄。 */
     fun placeEmptyBan() = place(EMPTY_BAN)
+
+    /**
+     * 截图识别回填 Ban 位。
+     *
+     * 槽位归属固定（0-2 己方 / 3-5 敌方），识别结果按边顺序写入，不足 3 个就留空——
+     * 不做任何猜测性填充。整批只入一次撤回栈，撤回一下能全退掉。
+     */
+    /**
+     * 把截图识别出来的 pick 直接填进双方阵容。
+     *
+     * 只填空着的尾部，不覆盖已有选择——识别结果里认不出的槽位是空字符串级别的缺失
+     * （列表里可能短一截），不能把用户已经手动放好的英雄冲掉。
+     */
+    fun applyPicks(ally: List<Int?>, enemy: List<Int?>) {
+        if (ally.all { it == null } && enemy.all { it == null }) return
+        // 按位置填：识别不出来的槽位（null）保留用户原来放的英雄，不能因为空位把后面的挤上来
+        val nextAlly = List(TEAM_SLOTS) { i -> ally.getOrNull(i) ?: state.ally.getOrNull(i) }
+            .filterNotNull()
+        val nextEnemy = List(TEAM_SLOTS) { i -> enemy.getOrNull(i) ?: state.enemy.getOrNull(i) }
+            .filterNotNull()
+        if (nextAlly == state.ally && nextEnemy == state.enemy) return
+        pushUndo()
+        state = state.copy(ally = nextAlly, enemy = nextEnemy)
+    }
+
+    fun applyBans(ally: List<Int>, enemy: List<Int>) {
+        // 只识别 pick 的场合会传两个空列表进来，不能因此把已填的 ban 清掉
+        if (ally.isEmpty() && enemy.isEmpty()) return
+        val next = List(BAN_SLOTS) { i ->
+            if (i < BAN_SLOTS_PER_TEAM) {
+                ally.getOrNull(i)
+            } else {
+                enemy.getOrNull(i - BAN_SLOTS_PER_TEAM)
+            }
+        }
+        if (next == state.bans) return
+        pushUndo()
+        val updated = state.copy(bans = next)
+        state = updated.copy(active = nextSlot(updated) ?: updated.active)
+    }
 
     fun clear(slot: ActiveSlot) {
         pushUndo()

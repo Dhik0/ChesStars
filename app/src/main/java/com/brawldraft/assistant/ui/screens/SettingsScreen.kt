@@ -16,6 +16,15 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.rounded.CropFree
 import androidx.compose.material.icons.automirrored.rounded.Label
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BugReport
@@ -32,6 +41,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -39,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.brawldraft.assistant.BuildConfig
 import com.brawldraft.assistant.R
 import com.brawldraft.assistant.data.model.AppLanguage
+import com.brawldraft.assistant.ui.overlay.BanCalibrationActivity
 import com.brawldraft.assistant.ui.window.LocalIsLandscapeWindow
 
 /**
@@ -62,6 +76,44 @@ fun SettingsScreen(
     onOpenCustomAliasSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val appContext = LocalContext.current
+    var askOverlay by remember { mutableStateOf(false) }
+
+    // 从系统授权页回来时再看一眼：给了权限就直接进悬浮层，不用用户再点一次
+    val grantLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        if (Settings.canDrawOverlays(appContext)) {
+            appContext.startActivity(Intent(appContext, BanCalibrationActivity::class.java))
+        }
+    }
+
+    if (askOverlay) {
+        AlertDialog(
+            onDismissRequest = { askOverlay = false },
+            title = { Text(stringResource(R.string.overlay_permission_title)) },
+            text = { Text(stringResource(R.string.overlay_permission_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    askOverlay = false
+                    runCatching {
+                        grantLauncher.launch(
+                            Intent(
+                                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                Uri.parse("package:" + appContext.packageName),
+                            ),
+                        )
+                    }
+                }) { Text(stringResource(R.string.overlay_permission_open)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { askOverlay = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+
     @Composable
     fun AppearanceGroup() {
         SettingsGroup(modifier = Modifier.padding(top = 4.dp)) {
@@ -110,6 +162,27 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_custom_alias),
                 value = stringResource(R.string.custom_alias_count, customAliasCount),
                 onClick = onOpenCustomAliasSettings,
+            )
+        }
+    }
+
+    /** 截图识别：Ban 位框选（平板 / 分屏版式不一样时用）。 */
+    @Composable
+    fun CaptureGroup() {
+        SettingsGroup(title = stringResource(R.string.settings_capture_group)) {
+            nav(
+                icon = Icons.Rounded.CropFree,
+                title = stringResource(R.string.settings_ban_calibration),
+                onClick = {
+                    // 没有悬浮窗权限时先说清楚要干什么，别把用户直接丢进系统列表页
+                    if (Settings.canDrawOverlays(appContext)) {
+                        appContext.startActivity(
+                            Intent(appContext, BanCalibrationActivity::class.java),
+                        )
+                    } else {
+                        askOverlay = true
+                    }
+                },
             )
         }
     }
@@ -176,6 +249,7 @@ fun SettingsScreen(
                             Column(modifier = Modifier.weight(1f)) {
                                 BlockedGroup()
                                 CustomAliasGroup()
+                                CaptureGroup()
                                 DataGroup()
                                 DiagnosticsGroup()
                             }
@@ -186,6 +260,7 @@ fun SettingsScreen(
                             ReviewGroup()
                             BlockedGroup()
                             CustomAliasGroup()
+                            CaptureGroup()
                             DataGroup()
                             DiagnosticsGroup()
                         }

@@ -40,6 +40,8 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.LocalFireDepartment
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SportsKabaddi
 import androidx.compose.material3.AssistChip
@@ -76,6 +78,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.brawldraft.assistant.BuildConfig
 import com.brawldraft.assistant.R
+import com.brawldraft.assistant.ui.components.fastVerticalScroll
 import com.brawldraft.assistant.data.engine.ActiveKind
 import com.brawldraft.assistant.data.engine.ActiveSlot
 import com.brawldraft.assistant.data.engine.BrawlerSearch
@@ -104,6 +107,8 @@ import com.brawldraft.assistant.ui.image.MapThumb
 import com.brawldraft.assistant.ui.image.ModeIcon
 import com.brawldraft.assistant.ui.localizedTierLabel
 import com.brawldraft.assistant.ui.orientation.FullscreenLandscapeController
+import com.brawldraft.assistant.ui.screens.draft.BanCaptureSheet
+import com.brawldraft.assistant.ui.screens.draft.CaptureMode
 import com.brawldraft.assistant.ui.screens.draft.BanCell
 import com.brawldraft.assistant.ui.screens.draft.BrawlerTile
 import com.brawldraft.assistant.ui.screens.draft.BreakdownSheet
@@ -177,6 +182,8 @@ fun DraftScreen(
 
     var recordedSessionId by rememberSaveable { mutableStateOf<String?>(null) }
     var saveSheetOpen by rememberSaveable { mutableStateOf(false) }
+    /** 截图识别弹层的目标：null = 关闭，BAN / PICK 由操作台上两个按钮决定 */
+    var captureMode by rememberSaveable { mutableStateOf<CaptureMode?>(null) }
 
     // rememberLazyListState 内部走 rememberSaveable：旋转后英雄池滚动位置不丢。
     val poolListState = rememberLazyListState()
@@ -521,6 +528,7 @@ fun DraftScreen(
                                 index = index,
                                 languageTag = languageTag,
                                 onOpenMatchup = { brawlerId -> matchupId = brawlerId },
+                                onCapture = { captureMode = it },
                             )
                         }
                     }
@@ -541,6 +549,7 @@ fun DraftScreen(
                         PoolList(poolWidth = maxWidth, landscape = false)
                     }
                     DraftBoardBar(
+                        onCapture = { captureMode = it },
                         session = session,
                         index = index,
                         languageTag = languageTag,
@@ -610,6 +619,24 @@ fun DraftScreen(
                 onDismiss = { breakdownId = null },
             )
         }
+    }
+
+    val mode = captureMode
+    if (mode != null) {
+        BanCaptureSheet(
+            index = index,
+            languageTag = languageTag,
+            mode = mode,
+            // 已经选好的 pick 位置按顺序传进去，识别到这些位置直接丢掉
+            existingPicks = List(TEAM_SLOTS) { session.state.ally.getOrNull(it) } +
+                List(TEAM_SLOTS) { session.state.enemy.getOrNull(it) },
+            onApply = { ally, enemy, allyPicks, enemyPicks ->
+                session.applyBans(ally, enemy)
+                session.applyPicks(allyPicks, enemyPicks)
+                captureMode = null
+            },
+            onDismiss = { captureMode = null },
+        )
     }
 }
 
@@ -901,8 +928,8 @@ private fun LandscapeFirstPickPanel(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            // 与操作台同一策略：矮窗口靠滚动，不换布局
-            .verticalScroll(rememberScrollState())
+            // 与操作台同一策略：矮窗口靠滚动，不换布局；小窗里滚动按比例加速
+            .fastVerticalScroll()
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1202,6 +1229,41 @@ private fun EmptyBanEntry(
     }
 }
 
+/**
+ * 截图识别入口：只保留「识别 Ban」。
+ *
+ * pick 识别那条链路（校准 + PickRecognizer + CaptureMode.PICK）代码都还在，
+ * 只是不放出入口——实测不稳定，留着按钮容易误点，反而要手动删六个填错的位置。
+ * 靠右放，单手拇指够得到。
+ */
+@Composable
+private fun CaptureButtons(
+    actionHeight: Dp,
+    onCapture: (CaptureMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        OutlinedButton(
+            onClick = { onCapture(CaptureMode.BAN) },
+            modifier = Modifier
+                .widthIn(min = 132.dp)
+                .height(actionHeight),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Block,
+                contentDescription = null,
+                modifier = Modifier.size(15.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.capture_ban_action))
+        }
+    }
+}
+
 /** 撤回 / 重置。竖屏 38dp、横屏左栏 32dp，高度由调用方给。 */
 @Composable
 private fun BoardActionRow(
@@ -1257,6 +1319,7 @@ private fun DraftBoardBar(
     index: MetaIndex,
     languageTag: String,
     onOpenMatchup: (Int) -> Unit,
+    onCapture: (CaptureMode) -> Unit,
 ) {
     val state = session.state
     val pickNumbers = session.pickNumbers()
@@ -1280,6 +1343,9 @@ private fun DraftBoardBar(
         )
 
         Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)) {
+            // 先决定这次认什么，再往下是「蓝先 / 红先」和 Ban 行
+            CaptureButtons(actionHeight = 34.dp, onCapture = onCapture)
+            Spacer(Modifier.height(6.dp))
             if (state.firstPick == null) {
                 FirstPickPrompt(onChoose = { side -> session.setFirstPick(side) })
                 return@Column
@@ -1321,14 +1387,17 @@ private fun DraftBoardBarLandscape(
     index: MetaIndex,
     languageTag: String,
     onOpenMatchup: (Int) -> Unit,
+    onCapture: (CaptureMode) -> Unit,
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .verticalScroll(rememberScrollState())
+            .fastVerticalScroll()
             .padding(horizontal = 8.dp, vertical = 6.dp),
     ) {
+        CaptureButtons(actionHeight = 30.dp, onCapture = onCapture)
+        Spacer(Modifier.height(6.dp))
         BanRowLandscape(
             session = session,
             index = index,

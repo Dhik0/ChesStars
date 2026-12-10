@@ -4,6 +4,10 @@
 
     <!-- 数据热更新与版本检查需要联网；应用在完全离线时也能只用内置资产运行 -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 引导用户把应用加入电池优化白名单，否则无障碍服务在后台会被系统清掉 -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- Ban 位框选：把 6 个圆点浮在游戏上方，用户切到游戏里直接拖 -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:name=".ChesStarsApplication"
@@ -30,6 +34,31 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- 框选悬浮层宿主：透明、无动画，挂完悬浮窗就退到后台 -->
+        <activity
+            android:name=".ui.overlay.BanCalibrationActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="false"
+            android:theme="@style/Theme.ChesStars.Transparent" />
+
+        <!--
+            Ban 位截图识别：只申请截屏能力，不读取窗口内容、不消费事件流，
+            见 res/xml/screen_capture_service.xml
+        -->
+        <service
+            android:name=".data.capture.ScreenCaptureService"
+            android:exported="false"
+            android:label="@string/capture_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/screen_capture_service" />
+        </service>
     </application>
 
 </manifest>

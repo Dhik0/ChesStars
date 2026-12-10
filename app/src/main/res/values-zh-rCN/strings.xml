@@ -446,4 +446,45 @@
     <!-- 仅 Debug -->
     <string name="debug_diagnostics_title">诊断信息</string>
     <string name="debug_diagnostics_toggle">窗口诊断浮层</string>
+
+    <!-- Ban 位截图识别 -->
+    <string name="capture_title">截图识别</string>
+    <string name="capture_action">识别</string>
+    <string name="capture_checking">正在检查…</string>
+    <string name="capture_unsupported">当前系统不支持截图识别，需要 Android 11 以上。</string>
+    <string name="capture_guide_hint">开启后就能在小窗里直接识别 Ban 位，不用再手动点。</string>
+    <string name="capture_step_permission">截图权限</string>
+    <string name="capture_step_battery">防后台清理</string>
+    <string name="capture_step_done">已开启</string>
+    <string name="capture_step_open">去开启</string>
+    <string name="capture_recheck">重新检查</string>
+    <string name="capture_capturing">正在识别…</string>
+    <string name="capture_ally_bans">我方 Ban</string>
+    <string name="capture_enemy_bans">对方 Ban</string>
+    <string name="capture_rescan">重拍</string>
+    <string name="capture_apply">填入</string>
+    <string name="capture_hint">确认后会填入 Ban 位，填完仍可手动修改。</string>
+    <string name="capture_fix">识别有误？</string>
+    <string name="capture_hint_order">敌我归属不确定，已按识别顺序填入，请核对。</string>
+    <string name="capture_empty">没找到 Ban 位，请确认对局已经进入 BP。</string>
+    <string name="capture_disabled">截图权限被系统关闭了，重新开启后再试。</string>
+    <string name="capture_failed">截图失败，请重试。</string>
+    <string name="capture_retry">重试</string>
+    <string name="capture_service_label">BP 截图识别</string>
+    <string name="capture_service_desc">开启后可在对局中截取 BP 界面，自动识别双方禁用的英雄。不读取其他内容。</string>
+    <string name="settings_ban_calibration">Ban 位框选</string>
+    <string name="settings_capture_group">截图识别</string>
+    <string name="capture_calibrate_hint_short">把圆圈拖到 ban 图标上，大小用 + / − 调。</string>
+    <string name="overlay_permission_title">需要「显示在其他应用的上层」权限</string>
+    <string name="overlay_permission_body">框选要把圆点浮在游戏画面上，必须先给 ChesStars 这个权限。接下来打开的列表里找到 ChesStars，把开关打开就行。</string>
+    <string name="overlay_permission_open">去开启</string>
+    <string name="capture_calibrate_overlay_failed">悬浮层没能显示，可能是系统限制了全屏悬浮窗。</string>
+    <string name="capture_picks">识别到的 Pick</string>
+    <string name="capture_empty_pick">Ban 位已满，这一阶段只认 pick。没识别到 pick 位，检查设置里的 pick 圆圈有没有对准英雄画面。</string>
+    <string name="capture_empty_pick_uncalibrated">Ban 位已满，这一阶段只认 pick。还没框过 pick 位，先去设置里框一下。</string>
+    <string name="capture_ally_picks">我方 Pick</string>
+    <string name="capture_enemy_picks">对方 Pick</string>
+    <string name="capture_slot_empty">空位</string>
+    <string name="capture_ban_action">识别 Ban</string>
+    <string name="capture_pick_action">识别 Pick</string>
 </resources>

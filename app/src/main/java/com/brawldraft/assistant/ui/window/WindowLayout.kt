@@ -4,14 +4,17 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
 import kotlin.math.min
@@ -26,6 +29,14 @@ import kotlin.math.min
 val LocalIsLandscapeWindow = compositionLocalOf { false }
 
 /**
+ * 窗口高度（dp），用来判断「是不是矮窗口」。
+ *
+ * 小窗 / 分屏下内容按固定 dp 排版，一屏装不下，按像素 1:1 滚动手感就是「推不动」，
+ * 所以滚动速度和标签尺寸都得按这个值分档。
+ */
+val LocalWindowHeightDp = compositionLocalOf { 800.dp }
+
+/**
  * 在根布局读取一次窗口尺寸并向下提供。
  *
  * 尺寸来源优先级：
@@ -38,7 +49,50 @@ val LocalIsLandscapeWindow = compositionLocalOf { false }
 @Composable
 fun ProvideWindowLayout(content: @Composable () -> Unit) {
     val isLandscape = rememberIsLandscapeWindow()
-    CompositionLocalProvider(LocalIsLandscapeWindow provides isLandscape, content = content)
+    val height = rememberWindowHeightDp()
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    // 分屏 / 小窗切换会换掉一份 Configuration；containerSize 一起当失效信号，
+    // 免得自由窗口里只改了窗口 bounds、Configuration 没换时读到旧值。
+    val configuration = LocalConfiguration.current
+    val containerSize = LocalWindowInfo.current.containerSize
+    val inMultiWindow = remember(configuration, containerSize, activity) {
+        activity?.isInMultiWindowMode == true
+    }
+
+    CompositionLocalProvider(
+        LocalIsLandscapeWindow provides isLandscape,
+        LocalWindowHeightDp provides height,
+    ) {
+        // 矮窗口里内容行程短，惯性一甩就撞到底。Compose 1.10 的 EdgeEffect 在
+        // 已经拉伸的状态下反向拖动时，每帧的 delta 会被整段判为已消费
+        // （AndroidOverscroll.android.kt 的 pullTop/pullBottom 在 distanceCompat != 0
+        // 时直接 return scroll.y），手指要划很长一段才把橡皮筋收回去，页面几乎不动。
+        // 全屏横屏高度也在 400dp 量级，所以必须同时看 isInMultiWindowMode，不能只看高度。
+        if (inMultiWindow && height < NoOverscrollHeightThreshold) {
+            CompositionLocalProvider(LocalOverscrollFactory provides null, content = content)
+        } else {
+            content()
+        }
+    }
+}
+
+/** 小窗 / 分屏下关闭 overscroll 的窗口高度阈值。 */
+private val NoOverscrollHeightThreshold = 640.dp
+
+/** 窗口高度（dp）。和横竖判定用同一份尺寸来源，避免两处口径打架。 */
+@Composable
+private fun rememberWindowHeightDp(): Dp {
+    val containerSize = LocalWindowInfo.current.containerSize
+    val density = LocalDensity.current
+    val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val size = remember(containerSize, activity) {
+        activity?.measuredWindowSize()
+            ?.takeIf { it.width > 0 && it.height > 0 }
+            ?: containerSize
+    }
+    return with(density) { size.height.toDp() }
 }
 
 /**

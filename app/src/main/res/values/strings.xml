@@ -446,4 +446,45 @@
     <!-- Debug only -->
     <string name="debug_diagnostics_title">Diagnostics</string>
     <string name="debug_diagnostics_toggle">Window diagnostics</string>
+
+    <!-- Ban 位截图识别 -->
+    <string name="capture_title">Scan bans</string>
+    <string name="capture_action">Scan</string>
+    <string name="capture_checking">Checking…</string>
+    <string name="capture_unsupported">Screen scan needs Android 11 or newer.</string>
+    <string name="capture_guide_hint">Turn this on to read bans right from the floating window.</string>
+    <string name="capture_step_permission">Screen access</string>
+    <string name="capture_step_battery">Keep alive</string>
+    <string name="capture_step_done">On</string>
+    <string name="capture_step_open">Turn on</string>
+    <string name="capture_recheck">Check again</string>
+    <string name="capture_capturing">Scanning…</string>
+    <string name="capture_ally_bans">Our bans</string>
+    <string name="capture_enemy_bans">Their bans</string>
+    <string name="capture_rescan">Rescan</string>
+    <string name="capture_apply">Fill in</string>
+    <string name="capture_hint">Fills the ban slots. You can still edit them after.</string>
+    <string name="capture_fix">Wrong?</string>
+    <string name="capture_hint_order">Team side is uncertain — filled in detection order. Please verify.</string>
+    <string name="capture_empty">No bans found. Make sure the match is in the ban phase.</string>
+    <string name="capture_disabled">Screen access was turned off. Turn it on and try again.</string>
+    <string name="capture_failed">Scan failed. Try again.</string>
+    <string name="capture_retry">Retry</string>
+    <string name="capture_service_label">BP screen scan</string>
+    <string name="capture_service_desc">Lets the app read the ban phase screen during a match. Nothing else is read.</string>
+    <string name="settings_ban_calibration">Ban slot boxes</string>
+    <string name="settings_capture_group">Capture recognition</string>
+    <string name="capture_calibrate_hint_short">Drag each circle onto a ban icon. Use + / − to resize.</string>
+    <string name="overlay_permission_title">Allow display over other apps</string>
+    <string name="overlay_permission_body">To place the circles on the game screen, ChesStars needs the “Display over other apps” permission. In the list that opens, find ChesStars and turn the switch on.</string>
+    <string name="overlay_permission_open">Open settings</string>
+    <string name="capture_calibrate_overlay_failed">Overlay could not be shown — this ROM may block full-screen overlays.</string>
+    <string name="capture_picks">Picks</string>
+    <string name="capture_empty_pick">Ban slots are full — this stage only has picks. No pick slot was recognized; check that the pick circles line up with the hero art.</string>
+    <string name="capture_empty_pick_uncalibrated">Ban slots are full, so only picks are recognized now. Set the pick slot boxes in Settings first.</string>
+    <string name="capture_ally_picks">Our picks</string>
+    <string name="capture_enemy_picks">Their picks</string>
+    <string name="capture_slot_empty">Empty</string>
+    <string name="capture_ban_action">Ban scan</string>
+    <string name="capture_pick_action">Pick scan</string>
 </resources>
