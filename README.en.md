@@ -23,32 +23,6 @@
 | **ChesStars** — native Android (this repository) | ✅ Released · Android 9+ · Download here -> [Releases](https://github.com/Dhik0/ChesStars/releases/latest) |
 | **[ChesStars-Web](https://github.com/Dhik0/ChesStars-Web)** | ✅ Stable · Web / iOS / PC |
 
-## Why ChesStars
-
-Ranked BP gives you only about twenty seconds per ban and per pick. ChesStars is built for those twenty seconds — no more guessing on bans and picks.
-
-### Symmetric Counter Engine
-
-Most BP tools rank brawlers by popularity alone. ChesStars looks at **both** sides: every ban or pick you enter recalculates the recommendations, accounting both for who you counter and who is already countering you. Candidates are ranked by an **overall recommendation score** — a composite verdict, not a single win rate.
-
-### Fast · Zero Tracking
-
-All recommendation logic runs locally on your phone, using non-real-time data — every tap needs no network round trip.
-
-- No account, no sign-in, no player tag, no Supercell account linking.
-- No analytics, no ads, no telemetry — your picks never leave this phone.
-- It is a standalone companion tool and never touches your game client or game account.
-
-The only optional network action is checking for a newer dataset or a new version; skip it and the app is completely offline.
-
-### Quick and Easy
-
-One screen, one hand. Tap a slot to fill it, long-press for details, undo when you pick wrong. No tutorial, no setup — you are drafting within a minute.
-
-### Multilingual
-
-Built in with **English**, **简体中文** and **繁體中文**, and follows your system language on first launch.
-
 ## Screenshots
 
 > Captured from **ChesStars 2.1.0** (Android).
