@@ -173,10 +173,26 @@ internal fun BanCaptureSheet(
                 // 那圈红色禁止符号会被当成新的 ban 灌进来
                 if (mode == CaptureMode.PICK) {
                     emptyList()
-                } else if (cal != null) {
-                    BanRecognizer.recognizeAt(shot.pixels, shot.width, shot.height, cal, features)
                 } else {
-                    BanRecognizer.recognize(shot.pixels, shot.width, shot.height, features)
+                    // 自动识别优先：它带位置/尺寸搜索，比"按框直接取样"稳得多。
+                    // 框选只在自动一个都没找到时兜底（例如平板上版式推不出来）。
+                    val auto = BanRecognizer.recognize(
+                        shot.pixels,
+                        shot.width,
+                        shot.height,
+                        features,
+                    )
+                    if (auto.isNotEmpty() || cal == null) {
+                        auto
+                    } else {
+                        BanRecognizer.recognizeAt(
+                            shot.pixels,
+                            shot.width,
+                            shot.height,
+                            cal,
+                            features,
+                        )
+                    }
                 }
             }
             // 已经选好的位置不用再报：用户要的是「补空位」，不是把整排重填一遍

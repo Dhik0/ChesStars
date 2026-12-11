@@ -201,14 +201,19 @@ object BanRecognizer {
                     val near = a.minX - gap <= b.maxX && b.minX - gap <= a.maxX &&
                         a.minY - gap <= b.maxY && b.minY - gap <= a.maxY
                     if (!near) continue
-                    // 已经长成整圆的不再合并：敌方那三枚小徽章旁边有同色碎片，
-                    // 粘上之后中心偏移，整条横线凑不齐三个、整组被丢掉
-                    if (isRoundEnough(a) || isRoundEnough(b)) continue
                     val ratio = max(a.area, b.area).toFloat() / min(a.area, b.area)
                     if (ratio > 2.5f) continue
                     val aw = a.maxX - a.minX + 1
                     val bw = b.maxX - b.minX + 1
                     if (max(aw, bw).toFloat() / min(aw, bw) > 2f) continue
+                    // 合并后的外框不能比原框大太多：圆弧合回整圆只会长一点点（约 1.3 倍），
+                    // 但一枚徽章和旁边的红色碎片反复合并会长成 85×78 的大块，
+                    // 半径跟其他两枚差一倍，整条线就凑不齐了
+                    val ah = a.maxY - a.minY + 1
+                    val bh = b.maxY - b.minY + 1
+                    val uw = max(a.maxX, b.maxX) - min(a.minX, b.minX) + 1
+                    val uh = max(a.maxY, b.maxY) - min(a.minY, b.minY) + 1
+                    if (uw > max(aw, bw) * 1.45f || uh > max(ah, bh) * 1.45f) continue
                     boxes[i] = a.merge(b)
                     boxes.removeAt(j)
                     merged = true

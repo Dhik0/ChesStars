@@ -82,6 +82,26 @@ internal class BanCalibrationOverlayView(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        // 六个圆：拖动它们对准 ban 位
+        val r = ratio / 2f * height
+        centers.forEachIndexed { i, (fx, fy) ->
+            val cx = fx * width
+            val cy = fy * height
+            val color = when {
+                i == selected -> Color.rgb(124, 255, 124)
+                i < 3 -> Color.rgb(79, 195, 247)
+                else -> Color.rgb(255, 138, 128)
+            }
+            fillPaint.color = Color.argb(60, 0, 0, 0)
+            canvas.drawCircle(cx, cy, r, fillPaint)
+            ringPaint.color = color
+            canvas.drawCircle(cx, cy, r, ringPaint)
+            textPaint.color = color
+            textPaint.textSize = r * 0.9f
+            val baseline = cy - (textPaint.descent() + textPaint.ascent()) / 2f
+            canvas.drawText("${i + 1}", cx, baseline, textPaint)
+        }
+
         // 左上角说明条（跟点击器那种一样，文字直接挂在悬浮层上）
         val hint = context.getString(R.string.capture_calibrate_hint_short)
         val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
