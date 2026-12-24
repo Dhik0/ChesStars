@@ -1,6 +1,8 @@
 package com.brawldraft.assistant.data.capture
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -9,6 +11,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.view.Display
+import android.view.accessibility.AccessibilityManager
 import androidx.annotation.RequiresApi
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -45,6 +48,43 @@ object ScreenCapture {
     val isSupported: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
 
     val isGranted: Boolean get() = ScreenCaptureService.isRunning()
+
+    /** 用户确实开启过截图权限；用来区分「从没开过」和「开过但被系统清掉」 */
+    fun wasGrantedBefore(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GRANTED, false)
+
+    fun rememberGranted(context: Context) {
+        val p = prefs(context)
+        if (!p.getBoolean(KEY_GRANTED, false)) {
+            p.edit().putBoolean(KEY_GRANTED, true).apply()
+        }
+    }
+
+    /**
+     * 系统设置里是否仍启用着我们的无障碍服务。
+     *
+     * 不能只看 [ScreenCaptureService.isRunning]：服务被 ROM 杀掉时 `onUnbind` 未必回调，
+     * 进程内引用可能还残留；进程被杀后引用又必然是空的，和「用户手动关了」分不开。
+     * 系统启用列表才是唯一可靠的依据。
+     */
+    fun isEnabledInSystem(context: Context): Boolean {
+        val am = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager
+            ?: return false
+        val component = ComponentName(context, ScreenCaptureService::class.java)
+        val shortName = component.className.removePrefix("${component.packageName}.")
+        return am.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+            .any { info ->
+                val si = info.resolveInfo?.serviceInfo ?: return@any false
+                si.packageName == component.packageName &&
+                    (si.name == component.className || si.name == shortName)
+            }
+    }
+
+    private fun prefs(context: Context) = context.applicationContext
+        .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private const val PREFS = "capture_access"
+    private const val KEY_GRANTED = "granted_once"
 
     fun isIgnoringBatteryOptimizations(context: Context): Boolean {
         val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager ?: return false

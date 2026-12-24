@@ -29,8 +29,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -45,6 +47,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.brawldraft.assistant.R
 import com.brawldraft.assistant.ui.components.fastVerticalScroll
@@ -63,6 +66,7 @@ import com.brawldraft.assistant.data.engine.MetaIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.brawldraft.assistant.ui.image.BrawlerAvatar
+import com.brawldraft.assistant.ui.window.LocalWindowHeightDp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -222,6 +226,7 @@ internal fun BanCaptureSheet(
             phase = CapturePhase.Guide(false, ScreenCapture.isIgnoringBatteryOptimizations(context))
             return
         }
+        ScreenCapture.rememberGranted(context)
         runCapture()
     }
 
@@ -241,7 +246,18 @@ internal fun BanCaptureSheet(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberBottomSheetState(
+            initialValue = SheetValue.Hidden,
+            // 跳过半展开：预览条数不固定，停在半高会让下方的「重扫 / 填入」被挡住
+            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+        ),
+    ) {
+        // 列表按窗口剩余高度收缩：横屏窗口只有 360~410dp，固定按 380dp 撑开时
+        // 六条结果会把下方按钮整排挤出屏幕，用户怎么上滑都拉不出来
+        val listMaxHeight = (LocalWindowHeightDp.current - SHEET_CHROME_HEIGHT)
+            .coerceIn(72.dp, 380.dp)
         Column(modifier = Modifier.padding(horizontal = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -286,6 +302,7 @@ internal fun BanCaptureSheet(
                     hits = current.hits,
                     picks = current.picks,
                     skippedPicks = current.skippedPicks,
+                    listMaxHeight = listMaxHeight,
                     overrides = overrides,
                     pickOverrides = pickOverrides,
                     index = index,
@@ -408,6 +425,7 @@ private fun PreviewBody(
     hits: List<BanHit>,
     picks: List<BanHit>,
     skippedPicks: Set<Int>,
+    listMaxHeight: Dp,
     overrides: Map<Int, Int>,
     pickOverrides: Map<Int, Int>,
     index: MetaIndex,
@@ -425,7 +443,7 @@ private fun PreviewBody(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(max = 380.dp)
+            .heightIn(max = listMaxHeight)
             .fastVerticalScroll(),
     ) {
         if (ally.isNotEmpty()) {
@@ -710,6 +728,12 @@ private fun FailedBody(
 
 /** 150 KB 的特征只解一次；解出来是十几个 IntArray，常驻内存没有压力。 */
 private var cachedFeatures: PinFeatures? = null
+
+/**
+ * 预览弹层里列表以外的固定高度：标题行 48 + 按钮 50 + 提示 24 + 底部留白 16，
+ * 再加拖拽手柄、系统栏和弹层顶部留白的余量。列表上限 = 窗口高度 - 这个值。
+ */
+private val SHEET_CHROME_HEIGHT = 230.dp
 
 /** pick 识别开关：模板已换成 Fan Kit 的 Portrait，先用真实样本验过再决定 */
 private const val PICK_RECOGNITION_READY = true

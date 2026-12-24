@@ -487,4 +487,8 @@
     <string name="capture_slot_empty">空位</string>
     <string name="capture_ban_action">辨識 Ban</string>
     <string name="capture_pick_action">辨識 Pick</string>
+    <string name="capture_revoked_title">截圖辨識授權已失效</string>
+    <string name="capture_revoked_message">用於辨識 Ban 位的無障礙服務已被系統在背景關閉，現在無法辨識。請重新開啟授權。</string>
+    <string name="capture_revoked_reauth">重新授權</string>
+    <string name="capture_revoked_later">稍後</string>
 </resources>

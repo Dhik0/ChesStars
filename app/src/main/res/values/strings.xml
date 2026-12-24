@@ -487,4 +487,8 @@
     <string name="capture_slot_empty">Empty</string>
     <string name="capture_ban_action">Ban scan</string>
     <string name="capture_pick_action">Pick scan</string>
+    <string name="capture_revoked_title">Screen scan was turned off</string>
+    <string name="capture_revoked_message">The screen access service was closed in the background by the system, so ban scanning won\'t work. Turn it back on to keep scanning.</string>
+    <string name="capture_revoked_reauth">Turn on again</string>
+    <string name="capture_revoked_later">Not now</string>
 </resources>

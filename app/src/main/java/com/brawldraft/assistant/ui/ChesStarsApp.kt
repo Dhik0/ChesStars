@@ -43,6 +43,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableLongStateOf
@@ -58,6 +59,9 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.compose.NavHost
@@ -65,6 +69,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.brawldraft.assistant.R
+import com.brawldraft.assistant.data.capture.ScreenCapture
 import com.brawldraft.assistant.data.encodeAliases
 import com.brawldraft.assistant.data.model.AppLanguage
 import com.brawldraft.assistant.data.model.AppSettings
@@ -316,6 +321,31 @@ fun ChesStarsApp(
 
     /** 校验通过、等待用户选择「合并 / 覆盖」的备份文件 */
     var pendingBackup by remember { mutableStateOf<BackupStore.File?>(null) }
+
+    /** 无障碍授权被系统后台清掉时的提示弹窗 */
+    var showRevokedDialog by remember { mutableStateOf(false) }
+    /** 本次失活只提醒一次；用户点了「稍后」后不再每次回前台都弹 */
+    var revokedPrompted by remember { mutableStateOf(false) }
+
+    // 无障碍服务被杀通常发生在后台，回到前台时查一次：以前授权过、现在系统里已关掉，
+    // 就弹窗告诉用户并引导重新授权。已经开启则补记授权标记。
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event != Lifecycle.Event.ON_RESUME) return@LifecycleEventObserver
+            if (!ScreenCapture.isSupported) return@LifecycleEventObserver
+            if (ScreenCapture.isGranted || ScreenCapture.isEnabledInSystem(context)) {
+                ScreenCapture.rememberGranted(context)
+                revokedPrompted = false
+                showRevokedDialog = false
+            } else if (!revokedPrompted && ScreenCapture.wasGrantedBefore(context)) {
+                showRevokedDialog = true
+                revokedPrompted = true
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     /** 外部推来的提示（拉取数据 / 备份 / 更新检查结果）统一走同一个 Snackbar */
     LaunchedEffect(message) {
@@ -767,6 +797,29 @@ fun ChesStarsApp(
                 onApplyBackup(file, true)
             },
             onDismiss = { pendingBackup = null },
+        )
+    }
+
+    if (showRevokedDialog) {
+        AlertDialog(
+            onDismissRequest = { showRevokedDialog = false },
+            title = { Text(stringResource(R.string.capture_revoked_title)) },
+            text = { Text(stringResource(R.string.capture_revoked_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRevokedDialog = false
+                        ScreenCapture.openAccessibilitySettings(context)
+                    },
+                ) {
+                    Text(stringResource(R.string.capture_revoked_reauth))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRevokedDialog = false }) {
+                    Text(stringResource(R.string.capture_revoked_later))
+                }
+            },
         )
     }
 }
